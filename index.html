@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f4e5f">
+<title>Data Karyawan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px system-ui,sans-serif;background:#f3f5f6;color:#1c2529}
+header{background:#1f4e5f;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+header button{background:transparent;border:1px solid #fff8;color:#fff}
+nav{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid #dde3e6;position:sticky;top:0}
+nav button{border:0;background:none;padding:12px 14px;white-space:nowrap;border-radius:0}
+nav button.on{border-bottom:3px solid #1f4e5f;font-weight:700}
+main{max-width:900px;margin:auto;padding:12px}
+.card{background:#fff;border:1px solid #dde3e6;border-radius:10px;padding:12px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
+.grid .card{margin:0}.big{font-size:26px;font-weight:700}
+input,select,button{font:inherit;padding:10px;border:1px solid #c4ced3;border-radius:8px;background:#fff;color:inherit}
+input,select{width:100%}
+button{cursor:pointer}
+.pri{background:#1f4e5f;color:#fff;border-color:#1f4e5f}
+label{display:block;font-size:12px;color:#5b6b73;margin:8px 0 3px}
+.item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f2}
+.item small,.muted{color:#5b6b73}
+.tag{font-size:12px;padding:2px 8px;border-radius:20px;background:#e7eef1;white-space:nowrap}
+.warn{background:#fdecc8}.bad{background:#fbd9d6}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px solid #edf0f2;text-align:left}
+summary{font-weight:700;cursor:pointer}
+#toast{position:fixed;left:12px;right:12px;bottom:16px;background:#1c2529;color:#fff;padding:12px;border-radius:8px;display:none;text-align:center}
+#login{text-align:center;padding:60px 16px}#login form{max-width:320px;margin:auto;text-align:left}
+</style>
+</head>
+<body>
+<header><b>Data Karyawan</b><button id="out" hidden>Keluar</button></header>
+<nav id="nav" hidden></nav>
+<main id="main"><div id="login"><h2>Masuk</h2><form id="f"><label>Username</label><input id="u" autocomplete="username" autocapitalize="none" required><label>Password</label><input id="p" type="password" autocomplete="current-password" required><p><button class="pri" style="width:100%">Masuk</button></p></form></div></main>
+<div id="toast"></div>
+<script>
+// ====== URL WEB APP ======
+const API_URL = 'https://script.google.com/macros/s/AKfycbwob6MjlH1_3U8HWhKzGwiqaXO9YCM-jCbmLWaWB5SVQ_skdqwTM0C7bKgcynNKITPZ/exec';
+// ===============================
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const main = $('#main'), loginHTML = main.innerHTML;
+let token = localStorage.getItem('token'), DB = null, tab = 'Dashboard';
+const DATE_COLS = ['TANGGAL MASUK','TGL MULAI KONTRAK','TGL AKHIR KONTRAK','DOB'];
+const OPTION_COLS = ['EMPLOYMENT STATUS','KEBUTUHAN','PROSENTASE FULFILL','ASSIGNED BASE','POSITION STATUS','DIVISION','DEPARTMENT','GROUP LEVEL','CATEGORY LEVEL','GENDER','RELIGION','GOLONGAN DARAH','MARITAL STATUS','TAX STATUS','LEAVE ROSTER','WORK ROSTER','WORK SCHEDULE','MESS STATUS','EDUCATION LEVEL'];
+
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',4000)}
+async function api(action,data){
+  toast('Memuat...');
+  // Content-Type text/plain agar tidak diblokir CORS oleh Apps Script.
+  const r = await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token,action,data})});
+  const j = await r.json();
+  $('#toast').style.display='none';
+  if(!j.ok){ if(j.error==='SESI_HABIS') logout(); throw new Error(j.error==='SESI_HABIS'?'Sesi habis, silakan masuk lagi':j.error) }
+  return j.result;
+}
+const run = f => Promise.resolve().then(f).catch(e=>toast(e.message));
+function logout(){localStorage.removeItem('token');token=null;DB=null;$('#nav').hidden=$('#out').hidden=true;main.innerHTML=loginHTML;bindLogin()}
+$('#out').onclick=()=>run(async()=>{try{await api('logout')}finally{logout()}});
+function bindLogin(){
+  $('#f').onsubmit=e=>{e.preventDefault();run(async()=>{
+    const r=await api('login',{username:$('#u').value,password:$('#p').value});
+    token=r.token;localStorage.setItem('token',token);await start();
+  })};
+}
+async function start(){
+  await reload();
+  $('#out').hidden=$('#nav').hidden=false; go(tab);
+}
+async function reload(){DB=await api('init')}
+function go(t){
+  tab=t;
+  $('#nav').innerHTML=['Dashboard','Karyawan','Absensi','Cuti & Izin','Kontrak','Lowongan','Cek Data'].map(x=>`<button class="${x===t?'on':''}" data-t="${x}">${x}</button>`).join('');
+  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+  ({'Dashboard':dashboard,'Karyawan':()=>list(false),'Absensi':absensi,'Cuti & Izin':cuti,'Kontrak':kontrak,'Lowongan':()=>list(true),'Cek Data':cek})[t]();
+  scrollTo(0,0);
+}
+const vacant = k => !k['COMPLETE NAME'] || /^vacant/i.test(k['COMPLETE NAME']);
+const staff = () => DB.rows.filter(k=>!vacant(k) && k['POSITION STATUS']!=='Inactive');
+const daysTo = d => Math.round((Date.parse(d)-Date.parse(DB.today))/86400000);
+const itemHTML = (k,right) => `<div class="item" data-b="${esc(k['BADGE ID'])}"><div><b>${esc(k['COMPLETE NAME']||'(tanpa nama)')}</b><br><small>${esc(k['BADGE ID'])} · ${esc(k['JOB POSITION'])} · ${esc(k['DEPARTMENT'])}</small></div>${right||''}</div>`;
+const bindItems = () => main.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>run(()=>detail(e.dataset.b)));
+
+function dashboard(){
+  const s=staff(), by={};
+  DB.rows.forEach(k=>{const d=k['DEPARTMENT']||'-';by[d]??=[0,0];by[d][vacant(k)?1:0]++});
+  const away=DB.cuti.filter(c=>c.MULAI<=DB.today&&c.SELESAI>=DB.today);
+  const soon=contracts().filter(k=>k.sisa<=60).length;
+  const count=v=>s.filter(k=>k['EMPLOYMENT STATUS']===v).length;
+  const bday=s.filter(k=>k.DOB&&k.DOB.slice(5)===DB.today.slice(5));
+  main.innerHTML=`<div class="grid">${[['Karyawan',s.length],['Permanent',count('Permanent')],['Contractual',count('Contractual')],['Harian',count('Harian')],['Posisi kosong',DB.rows.filter(vacant).length],['Cuti/sakit/izin hari ini',away.length],['Kontrak ≤ 60 hari',soon]].map(([a,b])=>`<div class="card"><div class="muted">${a}</div><div class="big">${b}</div></div>`).join('')}</div>
+  <div class="card scroll"><table><tr><th>Departemen</th><th>Terisi</th><th>Kosong</th></tr>${Object.entries(by).map(([d,v])=>`<tr><td>${esc(d)}</td><td>${v[0]}</td><td>${v[1]}</td></tr>`).join('')}</table></div>
+  ${bday.length?`<div class="card"><b>Ulang tahun hari ini</b>${bday.map(k=>itemHTML(k)).join('')}</div>`:''}`;
+  bindItems();
+}
+function list(onlyVacant){
+  main.innerHTML=`<div class="card"><input id="q" placeholder="Cari nama, badge, posisi, departemen"><label>Status</label><select id="st"><option value="">Semua</option><option>Permanent</option><option>Contractual</option><option>Harian</option></select>${onlyVacant?'':'<p><button class="pri" id="add">+ Tambah karyawan</button></p>'}</div><div class="card" id="res"></div>`;
+  const draw=()=>{
+    const q=$('#q').value.toLowerCase(),st=$('#st').value;
+    const r=DB.rows.filter(k=>vacant(k)===onlyVacant&&(!st||k['EMPLOYMENT STATUS']===st)&&['BADGE ID','COMPLETE NAME','JOB POSITION','DEPARTMENT','NIK'].some(h=>String(k[h]).toLowerCase().includes(q)));
+    $('#res').innerHTML=`<small class="muted">${r.length} data${r.length>50?', tampil 50 pertama':''}</small>`+r.slice(0,50).map(k=>itemHTML(k,`<span class="tag">${esc(onlyVacant?'Isi posisi':k['EMPLOYMENT STATUS'])}</span>`)).join('');
+    if(onlyVacant) main.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>form(e.dataset.b,true)); else bindItems();
+  };
+  $('#q').oninput=$('#st').onchange=draw; if($('#add')) $('#add').onclick=()=>form(null); draw();
+}
+function profileHTML(p){
+  const d=p.data,c=p.cuti;
+  return `<div class="card"><h2 style="margin:0">${esc(d['COMPLETE NAME'])}</h2><div class="muted">${esc(d['BADGE ID'])} · ${esc(d['JOB POSITION'])}</div></div>
+  <div class="grid"><div class="card"><div class="muted">Status</div><b>${esc(d['EMPLOYMENT STATUS'])} · ${esc(d['POSITION STATUS'])}</b></div>
+  <div class="card"><div class="muted">Akhir kontrak</div><b>${esc(d['TGL AKHIR KONTRAK']||'Belum diisi')}</b></div>
+  <div class="card"><div class="muted">Sisa cuti tahunan</div><div class="big">${esc(c.sisa)}</div></div>
+  <div class="card"><div class="muted">Perkiraan roster berikutnya</div><b>${esc(c.rosterBerikutnya||'-')}</b></div></div>
+  <div class="card scroll"><b>Cuti, sakit, izin</b><table>${c.riwayat.map(x=>`<tr><td>${esc(x.JENIS)}</td><td>${esc(x.MULAI)} s/d ${esc(x.SELESAI)}</td><td>${esc(x.HARI)} hari</td></tr>`).join('')||'<tr><td>Belum ada</td></tr>'}</table></div>
+  <div class="card scroll"><b>Absensi terakhir</b><table>${p.absensi.map(a=>`<tr><td>${esc(a.TANGGAL)}</td><td>${esc(a.KODE)}</td><td>${esc(a.KETERANGAN)}</td></tr>`).join('')||'<tr><td>Belum ada</td></tr>'}</table></div>
+  <details class="card"><summary>Data lengkap</summary><table>${Object.entries(d).filter(([,v])=>v).map(([h,v])=>`<tr><td class="muted">${esc(h)}</td><td>${esc(v)}</td></tr>`).join('')}</table></details>`;
+}
+async function detail(badge){
+  const p=await api('detail',{badge});
+  main.innerHTML=`<p><button id="back">‹ Kembali</button> <button class="pri" id="edit">Edit data</button></p>`+profileHTML(p);
+  $('#back').onclick=()=>go(tab); $('#edit').onclick=()=>form(badge); scrollTo(0,0);
+}
+function groupOf(i,h){
+  const at=n=>DB.head.indexOf(n);
+  if(h==='BADGE ID'||h==='COMPLETE NAME'||i<at('PAYROLL ACCESS')) return 'Pekerjaan & Kontrak';
+  if(i<at('FAMILY CARD')) return 'Fasilitas & Roster';
+  if(i<at('Alamat Jalan (Sesuai KTP)')) return 'Pribadi';
+  if(i<at('NO. REKENING')) return 'Alamat & Kontak';
+  return 'BPJS, Pajak, Pendidikan, Seragam';
+}
+function form(badge,fill){
+  const k=DB.rows.find(x=>x['BADGE ID']===badge)||{};
+  const groups={};
+  DB.head.forEach((h,i)=>(groups[groupOf(i,h)]??=[]).push(h));
+  const field=h=>{
+    let v=k[h]||''; if(fill&&(h==='COMPLETE NAME'||h==='BADGE ID')) v='';
+    if(fill&&h==='POSITION STATUS') v='New Hire'; if(fill&&h==='PROSENTASE FULFILL') v='Existing';
+    const date=DATE_COLS.includes(h)&&(!v||/^\d{4}-\d{2}-\d{2}$/.test(v));
+    const opts=OPTION_COLS.includes(h)?`<datalist id="d${DB.head.indexOf(h)}">${[...new Set(DB.rows.map(r=>r[h]).filter(Boolean))].map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:'';
+    return `<label>${esc(h)}</label><input data-h="${esc(h)}" type="${date?'date':'text'}" value="${esc(v)}" ${opts?`list="d${DB.head.indexOf(h)}"`:''}>${opts}`;
+  };
+  main.innerHTML=`<p><button id="back">‹ Batal</button></p><h3>${fill?'Isi posisi: '+esc(k['JOB POSITION']):badge?'Edit karyawan':'Tambah karyawan'}</h3>${Object.entries(groups).map(([g,hs],i)=>`<details class="card" ${i?'':'open'}><summary>${esc(g)}</summary>${hs.map(field).join('')}</details>`).join('')}<button class="pri" id="save" style="width:100%">Simpan</button>`;
+  $('#back').onclick=()=>go(tab);
+  $('#save').onclick=()=>run(async()=>{
+    const values={}; main.querySelectorAll('[data-h]').forEach(e=>values[e.dataset.h]=e.value.trim());
+    $('#save').disabled=true;
+    try{const r=await api('save',{badge,values});await reload();await detail(r.badge);toast('Tersimpan')}
+    finally{if($('#save'))$('#save').disabled=false}
+  });
+  scrollTo(0,0);
+}
+function absensi(){
+  const deps=[...new Set(staff().map(k=>k['DEPARTMENT']))].sort();
+  main.innerHTML=`<div class="card"><label>Tanggal</label><input type="date" id="tgl" value="${DB.today}"><label>Departemen</label><select id="dep">${deps.map(d=>`<option>${esc(d)}</option>`).join('')}</select><p class="muted">H hadir · A alpa · S sakit · I izin · CT cuti tahunan · CR cuti roster · OFF libur</p><button id="all">Tandai yang kosong = H</button></div><div class="card" id="res"></div><button class="pri" id="save" style="width:100%">Simpan absensi</button>`;
+  const map={'Cuti Roster':'CR','Cuti Tahunan':'CT','Sakit':'S','Izin':'I'};
+  let n=0;
+  const load=()=>run(async()=>{
+    const id=++n,tgl=$('#tgl').value,dep=$('#dep').value;
+    $('#save').disabled=true; $('#res').innerHTML='';
+    const saved=await api('absensi',{tanggal:tgl});
+    if(id!==n||!$('#res')) return;
+    $('#res').dataset.tgl=tgl;
+    $('#res').innerHTML=staff().filter(k=>k['DEPARTMENT']===dep).map(k=>{
+      const old=saved.find(a=>a['BADGE ID']===k['BADGE ID']);
+      const c=DB.cuti.find(c=>c['BADGE ID']===k['BADGE ID']&&c.MULAI<=tgl&&c.SELESAI>=tgl);
+      const kode=old?old.KODE:c?map[c.JENIS]:'';
+      return `<div class="item"><div><b>${esc(k['COMPLETE NAME'])}</b><br><small>${esc(k['BADGE ID'])}</small></div><select style="width:90px" data-a="${esc(k['BADGE ID'])}" data-ket="${esc(old?old.KETERANGAN:'')}">${['',...DB.kode].map(x=>`<option ${x===kode?'selected':''}>${x}</option>`).join('')}</select></div>`}).join('');
+    $('#save').disabled=false;
+  });
+  $('#tgl').onchange=$('#dep').onchange=load;
+  $('#all').onclick=()=>main.querySelectorAll('[data-a]').forEach(s=>{if(!s.value)s.value='H'});
+  $('#save').onclick=()=>run(async()=>{
+    const items=[...main.querySelectorAll('[data-a]')].map(s=>({badge:s.dataset.a,kode:s.value,ket:s.dataset.ket}));
+    $('#save').disabled=true;
+    try{await api('saveAbsensi',{tanggal:$('#res').dataset.tgl,items});toast('Absensi tersimpan')}finally{$('#save').disabled=false}
+  });
+  load();
+}
+function cuti(){
+  const name=b=>(DB.rows.find(k=>k['BADGE ID']===b)||{})['COMPLETE NAME']||b;
+  main.innerHTML=`<div class="card"><label>Karyawan (ketik nama atau badge)</label><input id="who" list="people"><datalist id="people">${staff().map(k=>`<option value="${esc(k['BADGE ID'])}">${esc(k['COMPLETE NAME'])}</option>`).join('')}</datalist><div id="nm" class="muted"></div><label>Jenis</label><select id="jn">${DB.jenis.map(j=>`<option>${j}</option>`).join('')}</select><label>Mulai</label><input type="date" id="a"><label>Selesai</label><input type="date" id="b"><label>Jumlah hari (kosongkan = hitung semua hari kalender)</label><input type="number" id="h" min="1"><label>Keterangan</label><input id="ket"><p><button class="pri" id="save">Simpan</button></p></div>
+  <div class="card">${[...DB.cuti].sort((a,b)=>b.MULAI.localeCompare(a.MULAI)).slice(0,50).map(c=>`<div class="item"><div><b>${esc(name(c['BADGE ID']))}</b><br><small>${esc(c.JENIS)} · ${esc(c.MULAI)} s/d ${esc(c.SELESAI)} · ${esc(c.HARI)} hari ${esc(c.KETERANGAN)}</small></div><button data-del="${esc(c.ID)}">Hapus</button></div>`).join('')||'Belum ada data'}</div>`;
+  $('#who').oninput=()=>$('#nm').textContent=name($('#who').value);
+  $('#save').onclick=()=>run(async()=>{
+    $('#save').disabled=true;
+    try{await api('saveCuti',{badge:$('#who').value,jenis:$('#jn').value,mulai:$('#a').value,selesai:$('#b').value,hari:$('#h').value,ket:$('#ket').value});await reload();cuti();toast('Tersimpan')}
+    finally{$('#save').disabled=false}
+  });
+  main.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>run(async()=>{if(!confirm('Hapus data ini?'))return;await api('deleteCuti',{id:e.dataset.del});await reload();cuti()}));
+}
+function contracts(){return staff().filter(k=>k['TGL AKHIR KONTRAK']).map(k=>({...k,sisa:daysTo(k['TGL AKHIR KONTRAK'])})).sort((a,b)=>a.sisa-b.sisa)}
+function kontrak(){
+  const c=contracts(), empty=staff().filter(k=>k['EMPLOYMENT STATUS']==='Contractual'&&!k['TGL AKHIR KONTRAK']);
+  main.innerHTML=`<div class="card"><b>Berdasarkan tanggal berakhir</b>${c.map(k=>itemHTML(k,`<span class="tag ${k.sisa<0?'bad':k.sisa<=60?'warn':''}">${k.sisa<0?'Lewat':k.sisa+' hari'}</span>`)).join('')||'<p>Belum ada tanggal yang diisi.</p>'}</div><details class="card"><summary>Kontrak tanpa tanggal berakhir (${empty.length})</summary>${empty.map(k=>itemHTML(k)).join('')}</details>`;
+  bindItems();
+}
+function cek(){
+  const s=DB.rows.filter(k=>!vacant(k)), dup=h=>{const c={};s.forEach(k=>{const v=k[h].toLowerCase();if(v&&v!=='-')c[v]=(c[v]||0)+1});return k=>c[k[h].toLowerCase()]>1};
+  const tests=[['Status masih Vacant',k=>k['POSITION STATUS']==='Vacant'],['Badge ID sementara (ganda)',k=>k['BADGE ID'].includes('-DUP')],['NIK ganda',dup('NIK')],['Nomor KTP ganda',dup('CITIZEN ID')],['KTP bukan 16 digit',k=>k['CITIZEN ID']&&!/^\d{16}$/.test(k['CITIZEN ID'])],['Email kosong',k=>!k.EMAIL],['Email ganda',dup('EMAIL')],['No. HP kosong',k=>!k['MOBILE PHONE']],['No. rekening kosong',k=>!k['NO. REKENING']]];
+  main.innerHTML=tests.map(([t,f])=>{const r=s.filter(f);return `<details class="card"><summary>${t} (${r.length})</summary>${r.map(k=>itemHTML(k)).join('')}</details>`}).join('');
+  bindItems();
+}
+bindLogin();
+if(token) run(start);
+</script>
+</body>
+</html>
