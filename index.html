@@ -4,38 +4,79 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1f4e5f">
-<title>Data Karyawan</title>
+<title>HRIS - PT. Dizamatra Powerindo</title>
 <style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--mut:#667085;--line:#e6e9f2;--pri:#2f5bea;--side:#111a33}
 *{box-sizing:border-box}
-body{margin:0;font:15px system-ui,sans-serif;background:#f3f5f6;color:#1c2529}
-header{background:#1f4e5f;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
-header button{background:transparent;border:1px solid #fff8;color:#fff}
-nav{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid #dde3e6;position:sticky;top:0}
-nav button{border:0;background:none;padding:12px 14px;white-space:nowrap;border-radius:0}
-nav button.on{border-bottom:3px solid #1f4e5f;font-weight:700}
-main{max-width:900px;margin:auto;padding:12px}
-.card{background:#fff;border:1px solid #dde3e6;border-radius:10px;padding:12px;margin-bottom:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
-.grid .card{margin:0}.big{font-size:26px;font-weight:700}
-input,select,button{font:inherit;padding:10px;border:1px solid #c4ced3;border-radius:8px;background:#fff;color:inherit}
+[hidden]{display:none!important}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+#side{position:fixed;inset:0 auto 0 0;width:232px;background:var(--side);color:#fff;display:flex;flex-direction:column;padding:16px 12px;z-index:2}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 6px 18px}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#4f7bff,#22c3a6);display:grid;place-items:center;font-weight:800}
+.brand b{display:block;font-size:16px}.brand small{color:#9aa6c4;font-size:11px}
+#nav{display:flex;flex-direction:column;gap:3px;flex:1}
+#nav button{display:flex;gap:11px;align-items:center;border:0;background:none;color:#b8c2dd;text-align:left;padding:11px 12px}
+#nav button.on{background:var(--pri);color:#fff;font-weight:600}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#out{background:none;color:#b8c2dd;border-color:#ffffff30}
+.content{margin-left:232px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px}
+h1{font-size:20px;margin:0}h2{margin:0;font-size:20px}h3{font-size:15px;margin:0 0 12px}
+.who{display:flex;gap:10px;align-items:center}
+main{max-width:1200px;margin:auto;padding:20px 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #1018280d}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.grid .card,.two .card{margin:0}.two{margin-bottom:14px}
+.kpi{display:flex;gap:14px;align-items:center;cursor:pointer}
+.ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 14%,#fff)}
+.big{font-size:26px;font-weight:750}
+.donutwrap{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.donut{width:136px;height:136px;border-radius:50%;display:grid;place-items:center}
+.donut div{width:94px;height:94px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;align-content:center}
+.legend{flex:1;min-width:130px}.legend p{display:flex;justify-content:space-between;gap:10px;margin:8px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+.bar{height:8px;background:#edf0f7;border-radius:9px;overflow:hidden;min-width:70px}.bar i{display:block;height:100%;background:var(--pri)}
+input,select,button{font:inherit;padding:10px 12px;border:1px solid #d3d8e6;border-radius:10px;background:#fff;color:inherit}
 input,select{width:100%}
+input:focus,select:focus{outline:2px solid var(--pri);outline-offset:-1px}
 button{cursor:pointer}
-.pri{background:#1f4e5f;color:#fff;border-color:#1f4e5f}
-label{display:block;font-size:12px;color:#5b6b73;margin:8px 0 3px}
-.item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f2}
-.item small,.muted{color:#5b6b73}
-.tag{font-size:12px;padding:2px 8px;border-radius:20px;background:#e7eef1;white-space:nowrap}
-.warn{background:#fdecc8}.bad{background:#fbd9d6}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px solid #edf0f2;text-align:left}
+.pri{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+.item{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}.item[data-b]{cursor:pointer}.item>div:not(.av){flex:1;min-width:0}
+.av{width:38px;height:38px;border-radius:50%;background:#e4ebff;color:#2746b0;display:grid;place-items:center;font-weight:700;flex:none}
+.av.lg{width:60px;height:60px;font-size:20px}
+.hero{display:flex;gap:16px;align-items:center}
+.item small,.muted{color:var(--mut)}
+.tag{display:inline-block;font-size:12px;padding:3px 10px;border-radius:20px;background:#e8eefc;color:#2746b0;white-space:nowrap}
+.warn{background:#fdf0d0;color:#8a5a00}.bad{background:#fde0dd;color:#a3261b}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+td,th{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}th{font-size:12px;color:var(--mut);text-transform:uppercase}
 summary{font-weight:700;cursor:pointer}
-#toast{position:fixed;left:12px;right:12px;bottom:16px;background:#1c2529;color:#fff;padding:12px;border-radius:8px;display:none;text-align:center}
-#login{text-align:center;padding:60px 16px}#login form{max-width:320px;margin:auto;text-align:left}
+#toast{position:fixed;left:50%;transform:translateX(-50%);width:min(420px,92%);bottom:84px;background:#172033;color:#fff;padding:12px;border-radius:10px;display:none;text-align:center;z-index:5}
+.guest #side,.guest header{display:none}.guest .content{margin:0}
+.guest{background:linear-gradient(135deg,#111a33,#2f5bea);min-height:100vh}
+#login{max-width:360px;margin:9vh auto;background:#fff;border-radius:18px;padding:28px;text-align:center;box-shadow:0 20px 50px #0004}
+#login .logo{margin:0 auto 12px;color:#fff;width:54px;height:54px}
+#login form{text-align:left}
+@media(max-width:860px){
+#side{position:static;width:auto;flex-direction:row;justify-content:space-between;align-items:center;padding:10px 12px}
+.brand{padding:0}.content{margin:0}
+#nav{position:fixed;left:0;right:0;bottom:0;flex-direction:row;overflow-x:auto;background:var(--side);padding:6px;z-index:3}
+#nav button{flex-direction:column;gap:3px;font-size:11px;padding:6px 10px;white-space:nowrap;align-items:center}
+header{padding:12px}.who{display:none}
+main{padding:12px 12px 90px}
+.grid{grid-template-columns:repeat(2,1fr);gap:10px}.kpi{flex-direction:column;align-items:flex-start;gap:8px}
+}
 </style>
 </head>
-<body>
-<header><b>Data Karyawan</b><button id="out" hidden>Keluar</button></header>
-<nav id="nav" hidden></nav>
-<main id="main"><div id="login"><h2>Masuk</h2><form id="f"><label>Username</label><input id="u" autocomplete="username" autocapitalize="none" required><label>Password</label><input id="p" type="password" autocomplete="current-password" required><p><button class="pri" style="width:100%">Masuk</button></p></form></div></main>
+<body class="guest">
+<aside id="side"><div class="brand"><div class="logo">HR</div><div><b>HRIS</b><small>PT. Dizamatra Powerindo</small></div></div><nav id="nav" hidden></nav><button id="out" hidden>Keluar</button></aside>
+<div class="content">
+<header><div><h1 id="title">Dashboard</h1><small class="muted" id="date"></small></div><div class="who"><div class="av">AD</div><div><b>Admin</b><br><small class="muted">HR Department</small></div></div></header>
+<main id="main"><div id="login"><div class="logo">HR</div><h2>HRIS</h2><p class="muted">PT. Dizamatra Powerindo</p><form id="f"><label>Username</label><input id="u" autocomplete="username" autocapitalize="none" required><label>Password</label><input id="p" type="password" autocomplete="current-password" required><p><button class="pri" style="width:100%">Masuk</button></p></form></div></main>
+</div>
 <div id="toast"></div>
 <script>
 // ====== URL WEB APP ======
@@ -59,7 +100,7 @@ async function api(action,data){
   return j.result;
 }
 const run = f => Promise.resolve().then(f).catch(e=>toast(e.message));
-function logout(){localStorage.removeItem('token');token=null;DB=null;$('#nav').hidden=$('#out').hidden=true;main.innerHTML=loginHTML;bindLogin()}
+function logout(){localStorage.removeItem('token');token=null;DB=null;$('#nav').hidden=$('#out').hidden=true;main.innerHTML=loginHTML;document.body.className='guest';bindLogin()}
 $('#out').onclick=()=>run(async()=>{try{await api('logout')}finally{logout()}});
 function bindLogin(){
   $('#f').onsubmit=e=>{e.preventDefault();run(async()=>{
@@ -69,20 +110,36 @@ function bindLogin(){
 }
 async function start(){
   await reload();
-  $('#out').hidden=$('#nav').hidden=false; go(tab);
+  document.body.className='';$('#out').hidden=$('#nav').hidden=false;
+  $('#date').textContent=new Date(DB.today+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  go(tab);
 }
 async function reload(){DB=await api('init')}
+const ICONS={
+  'Dashboard':'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',
+  'Karyawan':'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M17 4a4 4 0 0 1 0 7M18 14a6 6 0 0 1 4 6v1',
+  'Absensi':'M4 5h16v16H4zM4 9h16M8 3v4M16 3v4M8 15l3 3 5-6',
+  'Cuti & Izin':'M12 7v5l3 3M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  'Kontrak':'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
+  'Lowongan':'M3 8h18v12H3zM9 8V4h6v4M12 11v6M9 14h6',
+  'POH':'M12 21s-7-6.2-7-11.500a7 7 0 0 1 14 0c0 5.3-7 11.500-7 11.500zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
+  'BPJS':'M20 8.500c0-6-8-6.500-8-1 0-5.500-8-5-8 1 0 5 8 11 8 11s8-6 8-11zM8 11h2l1-2 2 4 1-2h2',
+  'Impor & Ekspor':'M12 3v12M8 11l4 4 4-4M4 17v4h16v-4',
+  'Cek Data':'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'};
+const icon=n=>`<svg viewBox="0 0 24 24"><path d="${ICONS[n]}"/></svg>`;
+const initials=n=>esc(String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase());
 function go(t){
   tab=t;
-  $('#nav').innerHTML=['Dashboard','Karyawan','Absensi','Cuti & Izin','Kontrak','Lowongan','Cek Data'].map(x=>`<button class="${x===t?'on':''}" data-t="${x}">${x}</button>`).join('');
+  $('#title').textContent=t;
+  $('#nav').innerHTML=Object.keys(ICONS).map(x=>`<button class="${x===t?'on':''}" data-t="${x}">${icon(x)}<span>${x}</span></button>`).join('');
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-  ({'Dashboard':dashboard,'Karyawan':()=>list(false),'Absensi':absensi,'Cuti & Izin':cuti,'Kontrak':kontrak,'Lowongan':()=>list(true),'Cek Data':cek})[t]();
+  ({'Dashboard':dashboard,'Karyawan':()=>list(false),'Absensi':absensi,'Cuti & Izin':cuti,'Kontrak':kontrak,'Lowongan':()=>list(true),'Cek Data':cek,'Impor & Ekspor':imporEkspor,'POH':poh,'BPJS':bpjs})[t]();
   scrollTo(0,0);
 }
 const vacant = k => !k['COMPLETE NAME'] || /^vacant/i.test(k['COMPLETE NAME']);
 const staff = () => DB.rows.filter(k=>!vacant(k) && k['POSITION STATUS']!=='Inactive');
 const daysTo = d => Math.round((Date.parse(d)-Date.parse(DB.today))/86400000);
-const itemHTML = (k,right) => `<div class="item" data-b="${esc(k['BADGE ID'])}"><div><b>${esc(k['COMPLETE NAME']||'(tanpa nama)')}</b><br><small>${esc(k['BADGE ID'])} · ${esc(k['JOB POSITION'])} · ${esc(k['DEPARTMENT'])}</small></div>${right||''}</div>`;
+const itemHTML = (k,right) => `<div class="item" data-b="${esc(k['BADGE ID'])}"><div class="av">${initials(vacant(k)?'?':k['COMPLETE NAME'])}</div><div><b>${esc(k['COMPLETE NAME']||'(tanpa nama)')}</b><br><small>${esc(k['BADGE ID'])} · ${esc(k['JOB POSITION'])} · ${esc(k['DEPARTMENT'])}</small></div>${right||''}</div>`;
 const bindItems = () => main.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>run(()=>detail(e.dataset.b)));
 
 function dashboard(){
@@ -90,11 +147,19 @@ function dashboard(){
   DB.rows.forEach(k=>{const d=k['DEPARTMENT']||'-';by[d]??=[0,0];by[d][vacant(k)?1:0]++});
   const away=DB.cuti.filter(c=>c.MULAI<=DB.today&&c.SELESAI>=DB.today);
   const soon=contracts().filter(k=>k.sisa<=60).length;
-  const count=v=>s.filter(k=>k['EMPLOYMENT STATUS']===v).length;
+  const empty=DB.rows.filter(vacant).length, filled=DB.rows.length-empty;
   const bday=s.filter(k=>k.DOB&&k.DOB.slice(5)===DB.today.slice(5));
-  main.innerHTML=`<div class="grid">${[['Karyawan',s.length],['Permanent',count('Permanent')],['Contractual',count('Contractual')],['Harian',count('Harian')],['Posisi kosong',DB.rows.filter(vacant).length],['Cuti/sakit/izin hari ini',away.length],['Kontrak ≤ 60 hari',soon]].map(([a,b])=>`<div class="card"><div class="muted">${a}</div><div class="big">${b}</div></div>`).join('')}</div>
-  <div class="card scroll"><table><tr><th>Departemen</th><th>Terisi</th><th>Kosong</th></tr>${Object.entries(by).map(([d,v])=>`<tr><td>${esc(d)}</td><td>${v[0]}</td><td>${v[1]}</td></tr>`).join('')}</table></div>
-  ${bday.length?`<div class="card"><b>Ulang tahun hari ini</b>${bday.map(k=>itemHTML(k)).join('')}</div>`:''}`;
+  const types=[['Permanent','#2f5bea'],['Contractual','#22b597'],['Harian','#f0a020']].map(([n,c])=>[n,c,s.filter(k=>k['EMPLOYMENT STATUS']===n).length]);
+  let at=0; const ring=types.map(([,c,n])=>{const a=at;at+=n/(s.length||1)*100;return `${c} ${a}% ${at}%`}).join(',');
+  const kpi=(label,val,go_,ic,color)=>`<div class="card kpi" data-go="${go_}"><div class="ico" style="--c:${color}">${icon(ic)}</div><div><div class="muted">${label}</div><div class="big">${val}</div></div></div>`;
+  const person=b=>DB.rows.find(k=>k['BADGE ID']===b);
+  main.innerHTML=`<div class="grid">${kpi('Total karyawan',s.length,'Karyawan','Karyawan','#2f5bea')}${kpi('Posisi kosong',empty,'Lowongan','Lowongan','#e0712c')}${kpi('Cuti/sakit/izin hari ini',away.length,'Cuti & Izin','Cuti & Izin','#12967c')}${kpi('Kontrak ≤ 60 hari',soon,'Kontrak','Kontrak','#d0392e')}</div>
+  <div class="two"><div class="card"><h3>Status karyawan</h3><div class="donutwrap"><div class="donut" style="background:conic-gradient(${ring},#edf0f7 0)"><div><span class="big">${s.length}</span><span class="muted">orang</span></div></div><div class="legend">${types.map(([n,c,v])=>`<p><span><i class="dot" style="background:${c}"></i>${n}</span><b>${v}</b></p>`).join('')}</div></div></div>
+  <div class="card"><h3>Pemenuhan manpower</h3><div class="big">${Math.round(filled/(DB.rows.length||1)*100)}%</div><div class="bar" style="margin:10px 0"><i style="width:${filled/(DB.rows.length||1)*100}%"></i></div><p class="muted">${filled} posisi terisi dari ${DB.rows.length} kebutuhan</p></div></div>
+  <div class="card scroll"><h3>Manpower per departemen</h3><table><tr><th>Departemen</th><th>Terisi</th><th>Kosong</th><th>Pemenuhan</th></tr>${Object.entries(by).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).map(([d,v])=>{const p=Math.round(v[0]/(v[0]+v[1])*100);return `<tr><td>${esc(d)}</td><td>${v[0]}</td><td>${v[1]}</td><td><div class="bar"><i style="width:${p}%"></i></div><small class="muted">${p}%</small></td></tr>`}).join('')}</table></div>
+  <div class="two"><div class="card"><h3>Tidak masuk hari ini</h3>${away.map(c=>{const k=person(c['BADGE ID']);return k?itemHTML(k,`<span class="tag">${esc(c.JENIS)}</span>`):''}).join('')||'<p class="muted">Tidak ada</p>'}</div>
+  <div class="card"><h3>Ulang tahun hari ini</h3>${bday.map(k=>itemHTML(k)).join('')||'<p class="muted">Tidak ada</p>'}</div></div>`;
+  main.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>go(e.dataset.go));
   bindItems();
 }
 function list(onlyVacant){
@@ -109,10 +174,11 @@ function list(onlyVacant){
 }
 function profileHTML(p){
   const d=p.data,c=p.cuti;
-  return `<div class="card"><h2 style="margin:0">${esc(d['COMPLETE NAME'])}</h2><div class="muted">${esc(d['BADGE ID'])} · ${esc(d['JOB POSITION'])}</div></div>
+  return `<div class="card hero"><div class="av lg">${initials(d['COMPLETE NAME'])}</div><div><h2>${esc(d['COMPLETE NAME'])}</h2><div class="muted">${esc(d['BADGE ID'])} · ${esc(d['JOB POSITION'])}</div><span class="tag">${esc(d['DEPARTMENT'])}</span></div></div>
   <div class="grid"><div class="card"><div class="muted">Status</div><b>${esc(d['EMPLOYMENT STATUS'])} · ${esc(d['POSITION STATUS'])}</b></div>
   <div class="card"><div class="muted">Akhir kontrak</div><b>${esc(d['TGL AKHIR KONTRAK']||'Belum diisi')}</b></div>
-  <div class="card"><div class="muted">Sisa cuti tahunan</div><div class="big">${esc(c.sisa)}</div></div>
+  <div class="card"><div class="muted">Sisa cuti ${esc(c.tahun)}</div><div class="big">${esc(c.sisa)}</div><span class="tag">${c.diisiManual?'Diisi manual · ':''}dibawa s/d 31 Mar ${esc(c.tahun+1)}</span></div>
+  <div class="card"><div class="muted">Sisa cuti ${esc(c.tahun-1)}</div><div class="big">${esc(c.sisaLalu)}</div><span class="tag ${c.hangus?'bad':'warn'}">${c.hangus?'Masa berlaku habis '+(c.hangusHari?'('+esc(c.hangusHari)+' hari hangus) ':''):'Berlaku s/d '}${esc(c.batasLalu)}</span></div>
   <div class="card"><div class="muted">Perkiraan roster berikutnya</div><b>${esc(c.rosterBerikutnya||'-')}</b></div></div>
   <div class="card scroll"><b>Cuti, sakit, izin</b><table>${c.riwayat.map(x=>`<tr><td>${esc(x.JENIS)}</td><td>${esc(x.MULAI)} s/d ${esc(x.SELESAI)}</td><td>${esc(x.HARI)} hari</td></tr>`).join('')||'<tr><td>Belum ada</td></tr>'}</table></div>
   <div class="card scroll"><b>Absensi terakhir</b><table>${p.absensi.map(a=>`<tr><td>${esc(a.TANGGAL)}</td><td>${esc(a.KODE)}</td><td>${esc(a.KETERANGAN)}</td></tr>`).join('')||'<tr><td>Belum ada</td></tr>'}</table></div>
@@ -120,7 +186,10 @@ function profileHTML(p){
 }
 async function detail(badge){
   const p=await api('detail',{badge});
-  main.innerHTML=`<p><button id="back">‹ Kembali</button> <button class="pri" id="edit">Edit data</button></p>`+profileHTML(p);
+  main.innerHTML=`<p><button id="back">‹ Kembali</button> <button class="pri" id="edit">Edit data</button></p>`+profileHTML(p)+`<details class="card"><summary>Atur sisa cuti yang dibawa</summary><label>Sisa dari tahun</label><input type="number" id="sth"><label>Jumlah hari (berlaku s/d 31 Maret tahun berikutnya)</label><input type="number" id="shr" min="0"><p><button class="pri" id="ssv">Simpan sisa cuti</button></p></details>`;
+  const now=new Date(DB.today);
+  $('#sth').value=now.getUTCFullYear()-(now.getUTCMonth()<3?1:0);
+  $('#ssv').onclick=()=>run(async()=>{await api('saveSaldo',{badge,tahun:$('#sth').value,sisa:$('#shr').value});await detail(badge);toast('Tersimpan')});
   $('#back').onclick=()=>go(tab); $('#edit').onclick=()=>form(badge); scrollTo(0,0);
 }
 function groupOf(i,h){
@@ -202,6 +271,164 @@ function cek(){
   const tests=[['Status masih Vacant',k=>k['POSITION STATUS']==='Vacant'],['Badge ID sementara (ganda)',k=>k['BADGE ID'].includes('-DUP')],['NIK ganda',dup('NIK')],['Nomor KTP ganda',dup('CITIZEN ID')],['KTP bukan 16 digit',k=>k['CITIZEN ID']&&!/^\d{16}$/.test(k['CITIZEN ID'])],['Email kosong',k=>!k.EMAIL],['Email ganda',dup('EMAIL')],['No. HP kosong',k=>!k['MOBILE PHONE']],['No. rekening kosong',k=>!k['NO. REKENING']]];
   main.innerHTML=tests.map(([t,f])=>{const r=s.filter(f);return `<details class="card"><summary>${t} (${r.length})</summary>${r.map(k=>itemHTML(k)).join('')}</details>`}).join('');
   bindItems();
+}
+
+// ---------- impor & ekspor ----------
+// Pustaka Excel dimuat hanya saat dibutuhkan.
+let xlsxLoading;
+function loadXLSX(){
+  if(window.XLSX) return Promise.resolve();
+  return xlsxLoading??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{xlsxLoading=null;s.remove();no(new Error('Gagal memuat pustaka Excel, cek internet'))};document.head.appendChild(s)});
+}
+function saveBook(name,sheets){
+  const wb=XLSX.utils.book_new();
+  for(const [title,head,rows] of sheets){
+    const ws=XLSX.utils.aoa_to_sheet([head,...rows.map(r=>head.map(h=>String(r[h]??'')))]);
+    ws['!cols']=head.map(()=>({wch:22}));
+    XLSX.utils.book_append_sheet(wb,ws,title);
+  }
+  XLSX.writeFile(wb,`${name} ${DB.today}.xlsx`);
+}
+const SALDO_HEAD=['BADGE ID','NAMA','EMPLOYMENT STATUS','TAHUN','SISA'];
+async function exportData(kind){
+  await loadXLSX();
+  const d=await api('export'), K=d.KARYAWAN;
+  const info=Object.fromEntries(K.rows.map(k=>[k['BADGE ID'],k]));
+  const named=rows=>rows.map(r=>{const k=info[r['BADGE ID']]||{};return {...r,NAMA:k['COMPLETE NAME']||'','EMPLOYMENT STATUS':k['EMPLOYMENT STATUS']||''}});
+  if(kind==='karyawan'){
+    const dep=$('#xdep').value;
+    saveBook('Data Karyawan',[['KARYAWAN',K.head,K.rows.filter(k=>!dep||k['DEPARTMENT']===dep)]]);
+  }else if(kind==='cuti'){
+    saveBook('Data Cuti',[['CUTI',['BADGE ID','NAMA','EMPLOYMENT STATUS','JENIS','MULAI','SELESAI','HARI','KETERANGAN'],named(d.CUTI.rows)],['SALDO_CUTI',SALDO_HEAD,named(d.SALDO_CUTI)]]);
+  }else if(kind==='absensi'){
+    const bln=$('#xbln').value;
+    saveBook('Absensi '+bln,[['ABSENSI',['TANGGAL','BADGE ID','NAMA','EMPLOYMENT STATUS','KODE','KETERANGAN'],named(d.ABSENSI.rows.filter(a=>a.TANGGAL.startsWith(bln)&&a.KODE))]]);
+  }else{
+    const year=Number(DB.today.slice(0,4))-(Number(DB.today.slice(5,7))<=3?1:0);
+    saveBook('Templat Sisa Cuti',[['SALDO_CUTI',SALDO_HEAD,staff().map(k=>({'BADGE ID':k['BADGE ID'],NAMA:k['COMPLETE NAME'],'EMPLOYMENT STATUS':k['EMPLOYMENT STATUS'],TAHUN:year,SISA:(d.SALDO_CUTI.find(s=>s['BADGE ID']===k['BADGE ID']&&Number(s.TAHUN)===year)||{}).SISA||''}))]]);
+  }
+}
+const ALIAS={'EMAIL ACOOUNT':'EMAIL','MASA KERJA':'TANGGAL MASUK'};
+function cellText(v,h){
+  if(typeof v==='number'){
+    if(DATE_COLS.includes(h)){const d=XLSX.SSF.parse_date_code(v);return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`}
+    // Excel hanya menyimpan 15 digit angka, jadi nomor panjang harus berformat teks.
+    if(Math.abs(v)>=1e15) return '#TEKS';
+    return String(v);
+  }
+  const s=String(v??'').trim();
+  if(/^#(N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|NULL!)$/.test(s)) return '';
+  const m=DATE_COLS.includes(h)&&s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+  return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:s;
+}
+async function readFile(file,kind){
+  await loadXLSX();
+  const wb=XLSX.read(await file.arrayBuffer());
+  const name=kind==='saldo'?'SALDO_CUTI':'KARYAWAN';
+  const aoa=XLSX.utils.sheet_to_json(wb.Sheets[name]||wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
+  const clean=r=>r.map(c=>{const x=String(c).trim().toUpperCase();return ALIAS[x]||x});
+  const at=aoa.slice(0,5).findIndex(r=>clean(r).includes('BADGE ID'));
+  if(at<0) throw new Error('Kolom BADGE ID tidak ditemukan');
+  const known=kind==='saldo'?['BADGE ID','TAHUN','SISA']:DB.head;
+  // Judul kolom dicocokkan tanpa membedakan huruf besar dan kecil.
+  const asli=Object.fromEntries(known.map(h=>[h.toUpperCase(),h]));
+  const head=clean(aoa[at]).map(h=>asli[h]||h);
+  const missing=kind==='saldo'?known.filter(h=>!head.includes(h)):[];
+  if(missing.length) throw new Error('Kolom tidak ada: '+missing.join(', '));
+  const rows=[], bad=[];
+  aoa.slice(at+1).forEach((r,i)=>{
+    if(!r.some(c=>String(c).trim()!=='')) return;
+    const values={}, baris=at+i+2;
+    head.forEach((h,j)=>{if(known.includes(h)) values[h]=cellText(r[j],h)});
+    const num=Object.keys(values).find(h=>values[h]==='#TEKS');
+    if(num) bad.push(`Baris ${baris}: ${num} harus berformat teks di Excel`); else rows.push({baris,values});
+  });
+  return {rows,bad,ignored:kind==='saldo'?[]:head.filter(h=>h&&!known.includes(h))};
+}
+function imporEkspor(){
+  const deps=[...new Set(DB.rows.map(k=>k['DEPARTMENT']).filter(Boolean))].sort();
+  main.innerHTML=`<div class="two"><div class="card"><h3>Ekspor ke Excel</h3>
+  <label>Departemen (untuk data karyawan)</label><select id="xdep"><option value="">Semua departemen</option>${deps.map(d=>`<option>${esc(d)}</option>`).join('')}</select>
+  <p><button class="pri" data-x="karyawan">Unduh data karyawan</button></p>
+  <label>Bulan absensi</label><input type="month" id="xbln" value="${DB.today.slice(0,7)}">
+  <p><button data-x="absensi">Unduh absensi</button> <button data-x="cuti">Unduh data cuti</button></p>
+  <p class="muted">File berisi data pribadi karyawan. Simpan dengan aman.</p></div>
+  <div class="card"><h3>Impor dari Excel</h3>
+  <label>Jenis data</label><select id="ik"><option value="karyawan">Data karyawan</option><option value="saldo">Sisa cuti tahun lalu</option></select>
+  <label>File .xlsx</label><input type="file" id="if" accept=".xlsx,.xls,.csv">
+  <p><button class="pri" id="prev">Periksa file</button> <button data-x="templat">Unduh templat sisa cuti</button></p>
+  <p class="muted">Untuk data karyawan, pakai file hasil ekspor sebagai templat. Sel kosong tidak menghapus data lama.</p></div></div><div id="ires"></div>`;
+  main.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>run(async()=>{b.disabled=true;try{await exportData(b.dataset.x)}finally{b.disabled=false}}));
+  $('#if').onchange=$('#ik').onchange=()=>$('#ires').innerHTML='';
+  $('#prev').onclick=()=>run(async()=>{
+    const file=$('#if').files[0]; if(!file) throw new Error('Pilih file dulu');
+    const kind=$('#ik').value, action=kind==='saldo'?'importSaldo':'importKaryawan';
+    $('#prev').disabled=true;
+    try{
+      const f=await readFile(file,kind);
+      const h=await api(action,{rows:f.rows,simpan:false});
+      const errs=[...f.bad,...h.galat], n=h.baru+h.ubah, box=$('#ires');
+      if(!box) return;
+      box.innerHTML=`<div class="card"><h3>Pratinjau</h3><p><span class="tag">${h.baru} baru</span> <span class="tag warn">${h.ubah} diubah</span> <span class="tag">${h.sama} sama</span> <span class="tag bad">${errs.length} ditolak</span></p>
+      ${f.ignored.length?`<p class="muted">Kolom tidak dikenal (diabaikan): ${esc(f.ignored.join(', '))}</p>`:''}
+      ${h.contoh.map(x=>{const b=x.split(/[ :]/)[0];const st=(f.rows.find(r=>r.values['BADGE ID']===b)?.values['EMPLOYMENT STATUS'])||(DB.rows.find(k=>k['BADGE ID']===b)||{})['EMPLOYMENT STATUS'];return `<div class="item"><div>${esc(x)}</div>${st?`<span class="tag">${esc(st)}</span>`:''}</div>`}).join('')}
+      ${errs.length?`<details><summary>Baris yang ditolak (${errs.length})</summary>${errs.map(x=>`<div class="item"><div>${esc(x)}</div></div>`).join('')}</details>`:''}
+      ${n?`<p><button class="pri" id="apply">Simpan ${n} data</button></p>`:'<p>Tidak ada data yang perlu disimpan.</p>'}</div>`;
+      if(n) $('#apply').onclick=()=>run(async()=>{
+        $('#apply').disabled=true;
+        const r=await api(action,{rows:f.rows,simpan:true});
+        await reload();
+        if($('#ires')) $('#ires').innerHTML=`<div class="card">Impor selesai: ${r.baru} baru, ${r.ubah} diubah.</div>`;
+      });
+    }finally{if($('#prev'))$('#prev').disabled=false}
+  });
+}
+
+// ---------- dashboard POH & BPJS ----------
+const COLORS=['#2f5bea','#22b597','#f0a020','#e0712c','#8b5cf6','#d0392e','#0ea5e9','#64748b'];
+const val=(k,h)=>String(k[h]||'').trim().replace(/^ring\s*(\d)$/i,'Ring $1')||'Belum diisi';
+const countBy=(rows,h)=>{const m={};rows.forEach(k=>(m[val(k,h)]??=[]).push(k));return Object.entries(m).sort((a,b)=>b[1].length-a[1].length)};
+let drills=[];
+const drill=(title,rows)=>drills.push([title,rows])-1;
+function panel(title,rows,h){
+  const g=countBy(rows,h); let at=0;
+  const ring=g.map(([,r],i)=>{const a=at;at+=r.length/(rows.length||1)*100;return `${COLORS[i%8]} ${a}% ${at}%`}).join(',');
+  return `<div class="card"><h3>${title}</h3><div class="donutwrap"><div class="donut" style="background:conic-gradient(${ring||'#edf0f7 0 100%'})"><div><span class="big">${rows.length}</span><span class="muted">orang</span></div></div><div class="legend">${g.map(([n,r],i)=>`<p data-d="${drill(title+' - '+n,r)}" style="cursor:pointer"><span><i class="dot" style="background:${COLORS[i%8]}"></i>${esc(n)}</span><b>${r.length}</b></p>`).join('')}</div></div></div>`;
+}
+function analytics(render){
+  const uniq=h=>[...new Set(staff().map(k=>k[h]).filter(Boolean))].sort();
+  main.innerHTML=`<div class="card two" style="margin-bottom:14px"><div><label>Departemen</label><select id="fdep"><option value="">Semua departemen</option>${uniq('DEPARTMENT').map(d=>`<option>${esc(d)}</option>`).join('')}</select></div><div><label>Employment status</label><select id="fst"><option value="">Semua status</option>${uniq('EMPLOYMENT STATUS').map(d=>`<option>${esc(d)}</option>`).join('')}</select></div></div><div id="an"></div><div id="dl"></div>`;
+  const draw=()=>{
+    const d=$('#fdep').value,s=$('#fst').value;
+    drills=[]; $('#dl').innerHTML='';
+    $('#an').innerHTML=render(staff().filter(k=>(!d||k['DEPARTMENT']===d)&&(!s||k['EMPLOYMENT STATUS']===s)));
+    $('#an').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>showList(...drills[e.dataset.d]));
+  };
+  $('#fdep').onchange=$('#fst').onchange=draw; draw();
+}
+function showList(title,rows){
+  $('#dl').innerHTML=`<div class="card"><h3>${esc(title)} (${rows.length})</h3><button id="dx">Unduh Excel</button>${rows.map(k=>itemHTML(k,`<span class="tag">${esc(k['EMPLOYMENT STATUS'])}</span>`)).join('')||'<p class="muted">Tidak ada</p>'}</div>`;
+  $('#dl').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>run(()=>detail(e.dataset.b)));
+  $('#dx').onclick=()=>run(async()=>{
+    await loadXLSX();
+    saveBook(title.replace(/[^\p{L}\p{N} _-]/gu,' '),[['DAFTAR',['BADGE ID','COMPLETE NAME','EMPLOYMENT STATUS','DEPARTMENT','JOB POSITION','Point of Hire','POH Lahat','RING','HEALTH BENEFIT GROUP','NO. BPJSKES','BPJSTK ACCOUNT','NO. JAMSOSTEK'],rows]]);
+  });
+  $('#dl').scrollIntoView({behavior:'smooth'});
+}
+function poh(){
+  analytics(r=>`<div class="two">${panel('Local dan Non Local',r,'Point of Hire Group')}${panel('Point of Hire',r,'Point of Hire')}</div><div class="two">${panel('Sumsel dan Non Sumsel',r,'POH Sumsel')}${panel('Ring',r,'RING')}</div>${panel('POH Lahat (wilayah)',r,'POH Lahat')}<p class="muted">Klik salah satu keterangan untuk melihat nama karyawan.</p>`);
+}
+function bpjs(){
+  analytics(r=>{
+    const ok=(k,h)=>/^terdaftar$/i.test(String(k[h]).trim());
+    const empty=v=>!String(v||'').trim()||String(v).trim()==='-';
+    const card=(label,rows,color)=>`<div class="card kpi" data-d="${drill(label,rows)}"><div class="ico" style="--c:${color}">${icon('BPJS')}</div><div><div class="muted">${label}</div><div class="big">${rows.length}</div></div></div>`;
+    const kes=r.filter(k=>ok(k,'HEALTH BENEFIT GROUP')), tk=r.filter(k=>ok(k,'BPJSTK ACCOUNT'));
+    const cell=(label,rows)=>`<td data-d="${drill(label,rows)}" style="cursor:pointer">${rows.length}</td>`;
+    return `<div class="grid">${card('Terdaftar BPJS Kesehatan',kes,'#12967c')}${card('Terdaftar BPJS Ketenagakerjaan',tk,'#2f5bea')}${card('Kesehatan terdaftar, nomor kosong',kes.filter(k=>empty(k['NO. BPJSKES'])),'#e0712c')}${card('Ketenagakerjaan terdaftar, nomor kosong',tk.filter(k=>empty(k['NO. JAMSOSTEK'])),'#d0392e')}</div>
+    <div class="two">${panel('Kepesertaan BPJS Kesehatan',r,'HEALTH BENEFIT GROUP')}${panel('Kepesertaan BPJS Ketenagakerjaan',r,'BPJSTK ACCOUNT')}</div>
+    <div class="card scroll"><h3>Belum terdaftar per departemen</h3><table><tr><th>Departemen</th><th>Karyawan</th><th>Belum BPJS Kes</th><th>Belum BPJS TK</th></tr>${countBy(r,'DEPARTMENT').map(([d,rows])=>`<tr><td>${esc(d)}</td><td>${rows.length}</td>${cell(d+' belum BPJS Kesehatan',rows.filter(k=>!ok(k,'HEALTH BENEFIT GROUP')))}${cell(d+' belum BPJS Ketenagakerjaan',rows.filter(k=>!ok(k,'BPJSTK ACCOUNT')))}</tr>`).join('')}</table><p class="muted">"Belum" berarti status selain Terdaftar. Klik angka atau kartu untuk melihat nama.</p></div>`;
+  });
 }
 bindLogin();
 if(token) run(start);
