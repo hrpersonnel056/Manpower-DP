@@ -120,6 +120,7 @@ const ICONS={
   'Karyawan':'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M17 4a4 4 0 0 1 0 7M18 14a6 6 0 0 1 4 6v1',
   'Absensi':'M4 5h16v16H4zM4 9h16M8 3v4M16 3v4M8 15l3 3 5-6',
   'Kehadiran':'M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21a8 8 0 0 1 11-7.400M15 18l2 2 4-4',
+  'Ulang Tahun':'M4 21V11h16v10zM4 15c2.700 2 5.300-2 8 0s5.300 2 8 0M12 11V7M12 3v1',
   'Cuti & Izin':'M12 7v5l3 3M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   'Kontrak':'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
   'Lowongan':'M3 8h18v12H3zM9 8V4h6v4M12 11v6M9 14h6',
@@ -134,7 +135,7 @@ function go(t){
   $('#title').textContent=t;
   $('#nav').innerHTML=Object.keys(ICONS).map(x=>`<button class="${x===t?'on':''}" data-t="${x}">${icon(x)}<span>${x}</span></button>`).join('');
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-  ({'Dashboard':dashboard,'Karyawan':()=>list(false),'Absensi':absensi,'Cuti & Izin':cuti,'Kontrak':kontrak,'Lowongan':()=>list(true),'Cek Data':cek,'Impor & Ekspor':imporEkspor,'POH':poh,'BPJS':bpjs,'Kehadiran':kehadiran})[t]();
+  ({'Dashboard':dashboard,'Karyawan':()=>list(false),'Absensi':absensi,'Cuti & Izin':cuti,'Kontrak':kontrak,'Lowongan':()=>list(true),'Cek Data':cek,'Impor & Ekspor':imporEkspor,'POH':poh,'BPJS':bpjs,'Kehadiran':kehadiran,'Ulang Tahun':ulangTahun})[t]();
   scrollTo(0,0);
 }
 const vacant = k => !k['COMPLETE NAME'] || /^vacant/i.test(k['COMPLETE NAME']);
@@ -149,7 +150,7 @@ function dashboard(){
   const away=DB.cuti.filter(c=>c.JENIS!=='Perjalanan Dinas'&&c.MULAI<=DB.today&&c.SELESAI>=DB.today);
   const soon=contracts().filter(k=>k.sisa<=60).length;
   const empty=DB.rows.filter(vacant).length, filled=DB.rows.length-empty;
-  const bday=s.filter(k=>k.DOB&&k.DOB.slice(5)===DB.today.slice(5));
+  const week=thisWeek(), bday=birthdays(week,s);
   const types=[['Permanent','#2f5bea'],['Contractual','#22b597'],['Harian','#f0a020']].map(([n,c])=>[n,c,s.filter(k=>k['EMPLOYMENT STATUS']===n).length]);
   let at=0; const ring=types.map(([,c,n])=>{const a=at;at+=n/(s.length||1)*100;return `${c} ${a}% ${at}%`}).join(',');
   const kpi=(label,val,go_,ic,color)=>`<div class="card kpi" data-go="${go_}"><div class="ico" style="--c:${color}">${icon(ic)}</div><div><div class="muted">${label}</div><div class="big">${val}</div></div></div>`;
@@ -159,7 +160,7 @@ function dashboard(){
   <div class="card"><h3>Pemenuhan manpower</h3><div class="big">${Math.round(filled/(DB.rows.length||1)*100)}%</div><div class="bar" style="margin:10px 0"><i style="width:${filled/(DB.rows.length||1)*100}%"></i></div><p class="muted">${filled} posisi terisi dari ${DB.rows.length} kebutuhan</p></div></div>
   <div class="card scroll"><h3>Manpower per departemen</h3><table><tr><th>Departemen</th><th>Terisi</th><th>Kosong</th><th>Pemenuhan</th></tr>${Object.entries(by).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).map(([d,v])=>{const p=Math.round(v[0]/(v[0]+v[1])*100);return `<tr><td>${esc(d)}</td><td>${v[0]}</td><td>${v[1]}</td><td><div class="bar"><i style="width:${p}%"></i></div><small class="muted">${p}%</small></td></tr>`}).join('')}</table></div>
   <div class="card" id="today"><h3>Kehadiran hari ini</h3><p class="muted">Memuat...</p></div>
-  <div class="card"><h3>Ulang tahun hari ini</h3>${bday.map(k=>itemHTML(k)).join('')||'<p class="muted">Tidak ada</p>'}</div>`;
+  <div class="card"><h3>Ulang tahun minggu ini (${tgl(week[0])} - ${tgl(week[6])})</h3>${bday.map(bdayItem).join('')||'<p class="muted">Tidak ada</p>'}<p><button data-go="Ulang Tahun">Lihat per bulan</button></p></div>`;
   main.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>go(e.dataset.go));
   bindItems();
   const box=$('#today');
@@ -478,6 +479,52 @@ function kehadiran(){
     show();
   });
   $('#ktgl').onchange=$('#kdep').onchange=load; load();
+}
+
+// ---------- ulang tahun ----------
+const iso=d=>d.toISOString().slice(0,10);
+const tgl=s=>new Date(s).toLocaleDateString('id-ID',{day:'numeric',month:'short',timeZone:'UTC'});
+function thisWeek(){
+  const d=new Date(DB.today); d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7); // mulai Senin
+  return Array.from({length:7},()=>{const s=iso(d);d.setUTCDate(d.getUTCDate()+1);return s});
+}
+// Lahir 29 Februari dirayakan 28 Februari pada tahun bukan kabisat.
+function birthdayOn(dob,date){
+  const y=Number(date.slice(0,4)), leap=new Date(Date.UTC(y,1,29)).getUTCMonth()===1;
+  const md=dob.slice(5)==='02-29'&&!leap?'02-28':dob.slice(5);
+  return md===date.slice(5);
+}
+function birthdays(dates,people){
+  const out=[];
+  dates.forEach(date=>people.forEach(k=>{
+    if(/^\d{4}-\d{2}-\d{2}$/.test(k.DOB)&&birthdayOn(k.DOB,date)) out.push({...k,ultah:date,usia:Number(date.slice(0,4))-Number(k.DOB.slice(0,4))});
+  }));
+  return out;
+}
+const bdayItem=k=>itemHTML(k,`<span class="tag ${k.ultah===DB.today?'warn':''}">${tgl(k.ultah)} · ${k.usia} th</span>`);
+function ulangTahun(){
+  const deps=[...new Set(staff().map(k=>k['DEPARTMENT']).filter(Boolean))].sort();
+  main.innerHTML=`<div class="card two" style="margin-bottom:14px"><div><label>Tampilkan</label><select id="um"><option value="week">Minggu ini</option><option value="month">Per bulan</option></select></div><div id="ubw" hidden><label>Bulan</label><input type="month" id="ub" value="${DB.today.slice(0,7)}"></div><div><label>Departemen</label><select id="ud"><option value="">Semua departemen</option>${deps.map(d=>`<option>${esc(d)}</option>`).join('')}</select></div></div><div id="ul"></div>`;
+  const draw=()=>{
+    const month=$('#um').value==='month', dep=$('#ud').value;
+    $('#ubw').hidden=!month;
+    const people=staff().filter(k=>!dep||k['DEPARTMENT']===dep);
+    let weeks=[thisWeek()];
+    if(month){
+      const v=$('#ub').value; if(!v) return;
+      const d=new Date(v+'-01'); weeks=[];
+      while(iso(d).startsWith(v)){ if(!weeks.length||d.getUTCDay()===1) weeks.push([]); weeks.at(-1).push(iso(d)); d.setUTCDate(d.getUTCDate()+1) }
+    }
+    const groups=weeks.map((w,i)=>[`${month?'Minggu '+(i+1):'Minggu ini'} (${tgl(w[0])} - ${tgl(w.at(-1))})`,birthdays(w,people)]);
+    const all=groups.flatMap(g=>g[1]);
+    $('#ul').innerHTML=`<p><b>${all.length} orang</b> <button id="ux">Unduh Excel</button></p>`+groups.map(([title,rows])=>`<div class="card"><h3>${title}: ${rows.length}</h3>${rows.map(bdayItem).join('')||'<p class="muted">Tidak ada</p>'}</div>`).join('');
+    $('#ul').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>run(()=>detail(e.dataset.b)));
+    $('#ux').onclick=()=>run(async()=>{
+      await loadXLSX();
+      saveBook('Ulang Tahun '+(month?$('#ub').value:'minggu ini'),[['ULANG_TAHUN',['TANGGAL ULANG TAHUN','BADGE ID','COMPLETE NAME','EMPLOYMENT STATUS','DEPARTMENT','JOB POSITION','DOB','USIA'],all.map(k=>({...k,'TANGGAL ULANG TAHUN':k.ultah,USIA:k.usia}))]]);
+    });
+  };
+  $('#um').onchange=$('#ub').onchange=$('#ud').onchange=draw; draw();
 }
 bindLogin();
 if(token) run(start);
