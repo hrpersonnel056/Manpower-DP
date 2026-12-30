@@ -69,6 +69,17 @@ header{padding:12px}.who{display:none}
 main{padding:12px 12px 90px}
 .grid{grid-template-columns:repeat(2,1fr);gap:10px}.kpi{flex-direction:column;align-items:flex-start;gap:8px}
 }
+.chip{display:inline-flex;gap:8px;align-items:center;background:#e8eefc;border-radius:20px;padding:4px 6px 4px 12px;margin:4px 6px 0 0}.chip button{padding:0 8px;border-radius:20px}
+.cost td{vertical-align:top}.cost input{min-width:74px;padding:7px 8px}
+#print{display:none;color:#000;font:12px "Times New Roman",serif}
+.page{position:relative;width:100%;max-width:186mm;margin:auto}
+.page table{width:100%;border-collapse:collapse}.page td,.page th{padding:1px 5px;border:0;text-align:left;vertical-align:top;text-transform:none;font-size:12px;color:#000}
+.page .box{border:2px solid #000}.page .box>div{border-bottom:2px solid #000;padding:8px 4px}.page .box>div:last-child{border:0}
+.page .grid-t td,.page .grid-t th{border:1px solid #000}.page .c{text-align:center}.page .r{text-align:right}
+.sign{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:14px}.sign b{display:block;margin-top:72px;text-decoration:underline}
+.draft{position:absolute;top:40%;left:0;right:0;text-align:center;font-size:44px;color:#c0000033;transform:rotate(-20deg)}
+@page{size:A4;margin:12mm}
+@media print{body{background:#fff;min-height:0}body>*{display:none!important}body>#print{display:block!important}.page+.page{break-before:page}}
 </style>
 </head>
 <body class="guest">
@@ -78,6 +89,7 @@ main{padding:12px 12px 90px}
 <main id="main"><div id="login"><div class="logo">HR</div><h2>HRIS</h2><p class="muted">PT. Dizamatra Powerindo</p><form id="f"><label>Username</label><input id="u" autocomplete="username" autocapitalize="none" required><label>Password</label><input id="p" type="password" autocomplete="current-password" required><p><button class="pri" style="width:100%">Masuk</button></p></form></div></main>
 </div>
 <div id="toast"></div>
+<div id="print"></div>
 <script>
 // ====== URL WEB APP ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbwob6MjlH1_3U8HWhKzGwiqaXO9YCM-jCbmLWaWB5SVQ_skdqwTM0C7bKgcynNKITPZ/exec';
@@ -121,6 +133,7 @@ const ICONS={
   'Absensi':'M4 5h16v16H4zM4 9h16M8 3v4M16 3v4M8 15l3 3 5-6',
   'Kehadiran':'M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21a8 8 0 0 1 11-7.400M15 18l2 2 4-4',
   'Ulang Tahun':'M4 21V11h16v10zM4 15c2.700 2 5.300-2 8 0s5.300 2 8 0M12 11V7M12 3v1',
+  'SPPD':'M3 11l18-8-8 18-2-8z',
   'Cuti & Izin':'M12 7v5l3 3M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   'Kontrak':'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
   'Lowongan':'M3 8h18v12H3zM9 8V4h6v4M12 11v6M9 14h6',
@@ -135,7 +148,7 @@ function go(t){
   $('#title').textContent=t;
   $('#nav').innerHTML=Object.keys(ICONS).map(x=>`<button class="${x===t?'on':''}" data-t="${x}">${icon(x)}<span>${x}</span></button>`).join('');
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-  ({'Dashboard':dashboard,'Karyawan':()=>list(false),'Absensi':absensi,'Cuti & Izin':cuti,'Kontrak':kontrak,'Lowongan':()=>list(true),'Cek Data':cek,'Impor & Ekspor':imporEkspor,'POH':poh,'BPJS':bpjs,'Kehadiran':kehadiran,'Ulang Tahun':ulangTahun})[t]();
+  ({'Dashboard':dashboard,'Karyawan':()=>list(false),'Absensi':absensi,'Cuti & Izin':cuti,'Kontrak':kontrak,'Lowongan':()=>list(true),'Cek Data':cek,'Impor & Ekspor':imporEkspor,'POH':poh,'BPJS':bpjs,'Kehadiran':kehadiran,'Ulang Tahun':ulangTahun,'SPPD':sppd})[t]();
   scrollTo(0,0);
 }
 const vacant = k => !k['COMPLETE NAME'] || /^vacant/i.test(k['COMPLETE NAME']);
@@ -525,6 +538,127 @@ function ulangTahun(){
     });
   };
   $('#um').onchange=$('#ub').onchange=$('#ud').onchange=draw; draw();
+}
+
+// ---------- SPPD ----------
+const LOGO='data:image/png;base64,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';
+const rp=n=>Number(n||0).toLocaleString('id-ID');
+const panjang=s=>s?new Date(s).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'';
+const lama=(a,b)=>a&&b&&b>=a?(Date.parse(b)-Date.parse(a))/86400000+1:0;
+const total=(biaya,k)=>biaya.reduce((n,b)=>n+(Number(b[k])||0),0);
+const badgeSt=s=>`<span class="tag ${s==='Ditolak'?'bad':s==='Diajukan'?'warn':''}">${esc(s)}</span>`;
+let SPPD=[];
+async function sppd(){
+  main.innerHTML='<p class="muted">Memuat...</p>';
+  await run(async()=>{SPPD=await api('sppd');sppdList()});
+}
+function sppdList(){
+  main.innerHTML=`<div class="card"><button class="pri" id="new">+ Ajukan perjalanan dinas</button><label>Status</label><select id="sf"><option value="">Semua</option><option>Diajukan</option><option>Disetujui</option><option>Ditolak</option></select></div><div class="card" id="sl"></div>`;
+  const draw=()=>{
+    const rows=SPPD.filter(s=>!$('#sf').value||s.status===$('#sf').value).reverse();
+    $('#sl').innerHTML=rows.map(s=>`<div class="item" data-s="${esc(s.id)}" style="cursor:pointer"><div><b>${esc(s.orang.map(o=>o.nama).join(', '))}</b><br><small>${esc(s.nomor)} · ${esc(s.tujuan)} · ${tgl(s.berangkat)} - ${tgl(s.kembali)}</small></div>${badgeSt(s.status)}</div>`).join('')||'<p class="muted">Belum ada pengajuan.</p>';
+    main.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>sppdDetail(e.dataset.s));
+  };
+  $('#sf').onchange=draw; $('#new').onclick=()=>sppdForm(); draw();
+}
+function sppdDetail(id){
+  const s=SPPD.find(x=>x.id===id), kas=total(s.biaya,'kasbon'), pakai=total(s.biaya,'selesai');
+  main.innerHTML=`<p><button id="back">‹ Kembali</button></p><div class="card"><h2>${esc(s.nomor)}</h2><p>${badgeSt(s.status)}</p>
+  ${[['Peserta',s.orang.map(o=>o.nama+' ('+o.badge+', '+o.status+')').join('; ')],['Tujuan',s.tujuan],['Keperluan',s.keperluan],['Tanggal',panjang(s.berangkat)+' s/d '+panjang(s.kembali)+' ('+lama(s.berangkat,s.kembali)+' hari)'],['Kas bon','Rp '+rp(kas)],['Penyelesaian','Rp '+rp(pakai)]].map(([a,b])=>`<div class="item"><div><small>${a}</small><br>${esc(b)}</div></div>`).join('')}
+  <p>${s.status!=='Disetujui'?'<button class="pri" data-st="Disetujui">Setujui</button> ':''}${s.status==='Diajukan'?'<button data-st="Ditolak">Tolak</button> ':''}${s.status!=='Diajukan'?'<button data-st="Diajukan">Batalkan keputusan</button> ':''}<button id="edit">Edit / penyelesaian biaya</button></p>
+  <p><button data-p="both">Cetak keduanya</button> <button data-p="surat">Cetak SPPD</button> <button data-p="biaya">Cetak biaya</button></p></div>`;
+  $('#back').onclick=sppdList; $('#edit').onclick=()=>sppdForm(s);
+  main.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>cetak(s,b.dataset.p));
+  main.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>run(async()=>{
+    if(!confirm('Ubah status menjadi '+b.dataset.st+'?')) return;
+    b.disabled=true;
+    try{await api('statusSppd',{id,status:b.dataset.st});await reload();SPPD=await api('sppd');sppdDetail(id);toast('Tersimpan')}finally{b.disabled=false}
+  }));
+  scrollTo(0,0);
+}
+const PERSON_ROWS={makan:['3','Uang makan an. ','tarifMakan'],saku:['5','Uang Saku an. ','tarifSaku']};
+const COST=[['bbm','1','BBM'],['kendaraan','2','Kendaraan (Pribadi/sewa/perusahaan)'],['makan'],['travel','4','Transport - Travel (Pulang ke SITE)'],['ka','','- KA dr Palembang ke Lahat'],['tol','','- TOL, Grab'],['saku'],['inap','6','Penginapan'],['intertain','7','Intertain'],['laundry','8','Laundry']];
+function sppdForm(old){
+  const last=SPPD.at(-1)||{};
+  const f=old?JSON.parse(JSON.stringify(old)):{peserta:[],biaya:[],berangkat:DB.today,kembali:DB.today,tarifMakan:last.tarifMakan||60000,tarifSaku:last.tarifSaku||65000,pemerintah:last.pemerintah||'',hr:last.hr||''};
+  const person=b=>DB.rows.find(k=>k['BADGE ID']===b)||{};
+  const inp=(k,label,type='text')=>`<label>${label}</label><input id="s_${k}" type="${type}" value="${esc(f[k]??'')}">`;
+  main.innerHTML=`<p><button id="back">‹ Batal</button></p><div class="card"><h3>${old?'Edit SPPD':'Pengajuan perjalanan dinas'}</h3>
+  <label>Peserta (ketik nama atau badge, lalu Tambah)</label><input id="who" list="ppl"><datalist id="ppl">${staff().map(k=>`<option value="${esc(k['BADGE ID'])}">${esc(k['COMPLETE NAME'])}</option>`).join('')}</datalist><p><button id="add">Tambah peserta</button></p><div id="chips"></div>
+  <div class="two"><div>${inp('tujuan','Untuk dinas ke')}${inp('keperluan','Keperluan')}${inp('berangkat','Berangkat tanggal','date')}${inp('jamBerangkat','Jam berangkat','time')}${inp('pemerintah','Yang memerintahkan')}</div>
+  <div>${inp('lokasi','Lokasi (kosong = sama dengan tujuan)')}${inp('accCode','Acc. code')}${inp('kembali','Sampai tanggal','date')}${inp('jamPulang','Jam pulang','time')}${inp('hr','Nama HR')}</div></div>
+  ${inp('nomor','Nomor surat (kosong = otomatis)')}${inp('judul','Judul lembar biaya (kosong = dari keperluan)')}</div>
+  <div class="card"><h3>Biaya perjalanan dinas</h3><div class="two"><div>${inp('tarifMakan','Uang makan per hari (Rp)','number')}</div><div>${inp('tarifSaku','Uang saku per hari (Rp)','number')}</div></div><div class="scroll"><table class="cost" id="cost"></table></div><p id="sum"></p></div>
+  <button class="pri" id="save" style="width:100%">${old?'Simpan':'Ajukan'}</button>`;
+  // Menyusun baris biaya; isian yang sudah diketik dipertahankan.
+  const build=()=>{
+    const hari=lama($('#s_berangkat').value,$('#s_kembali').value);
+    const prev=Object.fromEntries(f.biaya.map(b=>[b.key,b]));
+    f.biaya=COST.flatMap(([key,no,uraian])=>{
+      if(!PERSON_ROWS[key]) return [{hari:'',peserta:'',kasbon:'',selesai:'',ket:'',...prev[key],key,no,uraian}];
+      const [n,label,tarifKey]=PERSON_ROWS[key], tarif=Number($('#s_'+tarifKey).value)||0;
+      return f.peserta.map((b,i)=>{
+        const p=prev[key+':'+b]||{}, h=p.manual?p.hari:hari;
+        return {selesai:'',peserta:'',...p,key:key+':'+b,no:i?'':n,uraian:label+person(b)['COMPLETE NAME'],hari:h,kasbon:h*tarif,auto:true,ket:p.ketManual?p.ket:'@ Rp. '+rp(tarif)+',-/Hari'};
+      });
+    });
+    $('#cost').innerHTML='<tr><th>Uraian</th><th>Hari</th><th>Jml peserta</th><th>Kas bon</th><th>Penyelesaian</th><th>Keterangan</th></tr>'+f.biaya.map((b,i)=>`<tr><td>${esc(b.uraian)}</td>${['hari','peserta','kasbon','selesai','ket'].map(c=>`<td><input data-i="${i}" data-c="${c}" type="${c==='ket'?'text':'number'}" value="${esc(b[c])}" ${c==='kasbon'&&b.auto?'readonly':''}></td>`).join('')}</tr>`).join('');
+    $('#cost').querySelectorAll('input').forEach(e=>e.onchange=()=>{
+      const b=f.biaya[e.dataset.i]; b[e.dataset.c]=e.value;
+      if(b.auto&&e.dataset.c==='hari') b.manual=true;
+      if(e.dataset.c==='ket') b.ketManual=true;
+      if(b.auto&&e.dataset.c==='hari') build(); else sum();
+    });
+    sum();
+  };
+  const sum=()=>$('#sum').innerHTML=`Jumlah kas bon: <b>Rp ${rp(total(f.biaya,'kasbon'))}</b> · Penyelesaian: <b>Rp ${rp(total(f.biaya,'selesai'))}</b>`;
+  const chips=()=>{
+    $('#chips').innerHTML=f.peserta.map((b,i)=>`<span class="chip">${esc(person(b)['COMPLETE NAME']||b)}<button data-r="${i}">×</button></span>`).join('');
+    $('#chips').querySelectorAll('[data-r]').forEach(e=>e.onclick=()=>{f.peserta.splice(e.dataset.r,1);chips();build()});
+  };
+  $('#add').onclick=()=>{
+    const b=$('#who').value.trim();
+    if(!person(b)['COMPLETE NAME']) return toast('Pilih karyawan dari daftar');
+    if(!f.peserta.includes(b)) f.peserta.push(b);
+    $('#who').value=''; chips(); build();
+  };
+  ['berangkat','kembali','tarifMakan','tarifSaku'].forEach(k=>$('#s_'+k).onchange=build);
+  $('#back').onclick=()=>old?sppdDetail(old.id):sppdList();
+  $('#save').onclick=()=>run(async()=>{
+    const data={id:old?.id,peserta:f.peserta,biaya:f.biaya};
+    ['tujuan','lokasi','keperluan','berangkat','kembali','jamBerangkat','jamPulang','accCode','judul','pemerintah','hr','nomor','tarifMakan','tarifSaku'].forEach(k=>data[k]=$('#s_'+k).value.trim());
+    $('#save').disabled=true;
+    try{const r=await api('saveSppd',data);SPPD=await api('sppd');sppdDetail(r.id);toast('Tersimpan')}finally{if($('#save'))$('#save').disabled=false}
+  });
+  chips(); build(); scrollTo(0,0);
+}
+const draft=s=>s.status==='Disetujui'?'':`<div class="draft">${s.status==='Ditolak'?'DITOLAK':'BELUM DISETUJUI'}</div>`;
+function suratHTML(s){
+  const many=fn=>s.orang.map((o,i)=>`${s.orang.length>1?i+1+'. ':''}${esc(fn(o))}`).join('<br>');
+  const uniq=fn=>[...new Set(s.orang.map(fn))].join(', ');
+  const rows=list=>`<table>${list.map(r=>`<tr><td style="width:23%">${r[0]}</td><td style="width:29%">: ${r[1]}</td><td style="width:19%">${r[2]||''}</td><td>${r[2]?': '+r[3]:''}</td></tr>`).join('')}</table>`;
+  return `<div class="page">${draft(s)}<table><tr><td><img src="${LOGO}" style="width:45mm"></td><td style="width:42%">Lampiran 2 : Surat Keputusan Direksi<br>Nomor : 03/SK/DU/PDI/IV/2012</td></tr></table>
+  <h2 class="c" style="font-size:18px;margin:6px 0 0">PT DIZAMATRA POWERINDO<br>SURAT PERINTAH PERJALANAN DINAS (SPPD)</h2><p class="c">No : ${esc(s.nomor)}</p>
+  <div class="box"><div>${rows([['NAMA',many(o=>o.nama),'DEPT/BAG',esc(uniq(o=>o.dept))],['NOMOR INDUK',many(o=>o.induk),'ACC.CODE',esc(s.accCode||'........................')],['JABATAN',many(o=>o.jabatan),'Lama Perjalanan',lama(s.berangkat,s.kembali)+' Hari'],['PANGKAT/GOLONGAN',esc(uniq(o=>o.golongan)),'LOKASI',esc(s.lokasi||s.tujuan)],['BERANGKAT TANGGAL',panjang(s.berangkat)],['SAMPAI TANGGAL',panjang(s.kembali)]])}</div>
+  <div style="min-height:60px">${rows([['UNTUK DINAS KE',esc(s.tujuan)],['Keperluan',esc(s.keperluan)]])}</div>
+  <div><p class="r" style="margin:0 40px 0 0">Lahat, ${panjang(s.tanggalSurat)}</p><div class="sign"><div>YANG DIPERINTAHKAN<b>${s.orang.map(o=>esc(o.nama)).join("<br>")}</b></div><div>YANG MEMERINTAHKAN<b>${esc(s.pemerintah||'(....................)')}</b></div><div>HR<b>${esc(s.hr||'(....................)')}</b></div></div></div>
+  <div><table><tr><td style="width:60%">SAMPAI DITUJUAN TANGGAL : ..............................<br>KEMBALI TANGGAL : ..............................</td><td>DIKETAHUI OLEH INSTANSI YANG DITUJU:<br><br><br><br><br>(________________________)</td></tr></table></div></div>
+  <p><u>KETERANGAN :</u><br><i>1. Warna putih untuk yang Ybs.<br>2. Warna lampiran putih untuk Kassa (Bid Keu)<br>3. Warna Hijau untuk Ticket ( Bid Umum)<br>4. Warna kuning untuk file Bag Personalia</i></p></div>`;
+}
+function biayaHTML(s){
+  const kas=total(s.biaya,'kasbon'), pakai=total(s.biaya,'selesai'), isi=s.biaya.some(b=>b.selesai!=='');
+  const money=v=>Number(v)?rp(v):'';
+  return `<div class="page">${draft(s)}<table class="grid-t"><tr><td style="width:18%"><img src="${LOGO}" style="width:100%"></td><td class="c"><b>Biaya Perjalanan Dinas Karyawan</b><br>${esc(s.judul||'Dalam Rangka '+s.keperluan)}<br>Periode, ${panjang(s.berangkat)} - ${panjang(s.kembali)}</td><td style="width:24%">No. Dok :<br>Tgl. Revisi : -<br>Tgl. Terbit : 14-May-12</td></tr></table>
+  <table class="grid-t"><tr><th class="c">No.</th><th class="c">Uraian</th><th class="c">Hari</th><th class="c">Jumlah Peserta</th><th class="c">Penyelesaian (Rp.)</th><th class="c">Kas Bon (Rp.)</th><th class="c">Keterangan</th></tr>
+  ${s.biaya.map(b=>`<tr><td class="c">${b.no}</td><td>${esc(b.uraian)}</td><td class="c">${esc(b.hari)}</td><td class="c">${esc(b.peserta)}</td><td class="r">${money(b.selesai)}</td><td class="r">${money(b.kasbon)}</td><td>${esc(b.ket)}</td></tr>`).join('')}
+  <tr><td colspan="4" class="c">Jumlah</td><td class="r">${isi?rp(pakai):'-'}</td><td class="r">${rp(kas)}</td><td></td></tr><tr><td colspan="4" class="c">Selisih ${isi&&pakai>kas?'Kurang':'Lebih'}</td><td class="r">${isi?rp(Math.abs(kas-pakai)):''}</td><td></td><td></td></tr></table><br>
+  <table class="grid-t" style="width:65%;margin-left:8%"><tr><th class="c">Keterangan</th><th class="c">Tanggal</th><th class="c">Jam</th></tr><tr><td>Berangkat</td><td>${panjang(s.berangkat)}</td><td>${esc(s.jamBerangkat)}</td></tr><tr><td>Pulang</td><td>${panjang(s.kembali)}</td><td>${esc(s.jamPulang)}</td></tr></table>
+  <p style="margin:24px 8%">Lahat, ${panjang(s.tanggalSurat)}<br><br><br><br><br><br><b><u>${esc(s.hr||'(....................)')}</u></b></p>
+  <p>NB: <i>Isi bagian yang memang ada transaksinya<br>jika ada intertain sebutkan pejabat dan keperluannya<br>(*) isi ..... Dengan jenis kendaraan (bus, Travel)</i></p></div>`;
+}
+function cetak(s,what){
+  $('#print').innerHTML=(what!=='biaya'?suratHTML(s):'')+(what!=='surat'?biayaHTML(s):'');
+  print();
 }
 bindLogin();
 if(token) run(start);
