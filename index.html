@@ -146,7 +146,7 @@ const initials=n=>esc(String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map
 function go(t){
   tab=t;
   $('#title').textContent=t;
-  $('#nav').innerHTML=Object.keys(ICONS).map(x=>`<button class="${x===t?'on':''}" data-t="${x}">${icon(x)}<span>${x}</span></button>`).join('');
+  $('#nav').innerHTML=Object.keys(ICONS).map(x=>`<button class="${x===t?'on':''}" data-t="${x}">${icon(x)}<span>${x}</span>${x==='Kontrak'&&reminders().length?`<span class="tag bad">${reminders().length}</span>`:''}</button>`).join('');
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
   ({'Dashboard':dashboard,'Karyawan':()=>list(false),'Absensi':absensi,'Cuti & Izin':cuti,'Kontrak':kontrak,'Lowongan':()=>list(true),'Cek Data':cek,'Impor & Ekspor':imporEkspor,'POH':poh,'BPJS':bpjs,'Kehadiran':kehadiran,'Ulang Tahun':ulangTahun,'SPPD':sppd})[t]();
   scrollTo(0,0);
@@ -162,14 +162,15 @@ function dashboard(){
   const s=staff(), by={};
   DB.rows.forEach(k=>{const d=k['DEPARTMENT']||'-';by[d]??=[0,0];by[d][vacant(k)?1:0]++});
   const away=DB.cuti.filter(c=>c.JENIS!=='Perjalanan Dinas'&&c.MULAI<=DB.today&&c.SELESAI>=DB.today);
-  const soon=contracts().filter(k=>k.sisa<=60).length;
+  const soon=reminders().length;
   const empty=DB.rows.filter(vacant).length, filled=DB.rows.length-empty;
   const week=thisWeek(), bday=birthdays(week,s);
   const types=[['Permanent','#2f5bea'],['Contractual','#22b597'],['Harian','#f0a020']].map(([n,c])=>[n,c,s.filter(k=>k['EMPLOYMENT STATUS']===n).length]);
   let at=0; const ring=types.map(([,c,n])=>{const a=at;at+=n/(s.length||1)*100;return `${c} ${a}% ${at}%`}).join(',');
   const kpi=(label,val,go_,ic,color)=>`<div class="card kpi" data-go="${go_}"><div class="ico" style="--c:${color}">${icon(ic)}</div><div><div class="muted">${label}</div><div class="big">${val}</div></div></div>`;
   const person=b=>DB.rows.find(k=>k['BADGE ID']===b);
-  main.innerHTML=`<div class="grid">${kpi('Total karyawan',s.length,'Karyawan','Karyawan','#2f5bea')}${kpi('Posisi kosong',empty,'Lowongan','Lowongan','#e0712c')}${kpi('Cuti/sakit/izin hari ini',away.length,'Cuti & Izin','Cuti & Izin','#12967c')}${kpi('Kontrak ≤ 60 hari',soon,'Kontrak','Kontrak','#d0392e')}</div>
+  const urgent=reminders();
+  main.innerHTML=`${urgent.length?`<div class="card warn" data-go="Kontrak" style="cursor:pointer"><b>Pengingat:</b> ${urgent.length} kontrak berakhir dalam 2 bulan atau sudah lewat dan belum selesai diproses. Klik untuk melihat.</div>`:''}<div class="grid">${kpi('Total karyawan',s.length,'Karyawan','Karyawan','#2f5bea')}${kpi('Posisi kosong',empty,'Lowongan','Lowongan','#e0712c')}${kpi('Cuti/sakit/izin hari ini',away.length,'Cuti & Izin','Cuti & Izin','#12967c')}${kpi('Kontrak perlu diproses',soon,'Kontrak','Kontrak','#d0392e')}</div>
   <div class="two"><div class="card"><h3>Status karyawan</h3><div class="donutwrap"><div class="donut" style="background:conic-gradient(${ring},#edf0f7 0)"><div><span class="big">${s.length}</span><span class="muted">orang</span></div></div><div class="legend">${types.map(([n,c,v])=>`<p><span><i class="dot" style="background:${c}"></i>${n}</span><b>${v}</b></p>`).join('')}</div></div></div>
   <div class="card"><h3>Pemenuhan manpower</h3><div class="big">${Math.round(filled/(DB.rows.length||1)*100)}%</div><div class="bar" style="margin:10px 0"><i style="width:${filled/(DB.rows.length||1)*100}%"></i></div><p class="muted">${filled} posisi terisi dari ${DB.rows.length} kebutuhan</p></div></div>
   <div class="card scroll"><h3>Manpower per departemen</h3><table><tr><th>Departemen</th><th>Terisi</th><th>Kosong</th><th>Pemenuhan</th></tr>${Object.entries(by).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).map(([d,v])=>{const p=Math.round(v[0]/(v[0]+v[1])*100);return `<tr><td>${esc(d)}</td><td>${v[0]}</td><td>${v[1]}</td><td><div class="bar"><i style="width:${p}%"></i></div><small class="muted">${p}%</small></td></tr>`}).join('')}</table></div>
@@ -284,12 +285,62 @@ function cuti(){
   main.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>run(async()=>{if(!confirm('Hapus data ini?'))return;await api('deleteCuti',{id:e.dataset.del});await reload();cuti()}));
 }
 function contracts(){return staff().filter(k=>k['TGL AKHIR KONTRAK']).map(k=>({...k,sisa:daysTo(k['TGL AKHIR KONTRAK'])})).sort((a,b)=>a.sisa-b.sisa)}
+const TAHAP=['Belum diproses','Evaluasi atasan','Menunggu persetujuan','Tanda tangan kontrak','Selesai - Diperpanjang','Selesai - Tidak diperpanjang'];
+function addMonths(date,n){
+  const d=new Date(date), day=d.getUTCDate();
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth()+n);
+  d.setUTCDate(Math.min(day,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));
+  return d.toISOString().slice(0,10);
+}
+const prosesOf=k=>(DB.proses||[]).find(p=>p['BADGE ID']===k['BADGE ID']&&p['TGL AKHIR']===k['TGL AKHIR KONTRAK']);
+// Berakhir dalam 2 bulan (atau sudah lewat) dan prosesnya belum selesai.
+function reminders(){
+  const batas=addMonths(DB.today,2);
+  return contracts().filter(k=>k['TGL AKHIR KONTRAK']<=batas&&!String(prosesOf(k)?.STATUS||'').startsWith('Selesai'))
+    .map(k=>({...k,tahap:prosesOf(k)?.STATUS||TAHAP[0],catatan:prosesOf(k)?.CATATAN||''}));
+}
+const sisaTag=k=>`<span class="tag ${k.sisa<0?'bad':k.sisa<=60?'warn':''}">${k.sisa<0?'Lewat '+(-k.sisa)+' hari':k.sisa+' hari'}</span>`;
+function prosesForm(badge){
+  const k=reminders().find(x=>x['BADGE ID']===badge); if(!k) return;
+  const akhir=k['TGL AKHIR KONTRAK'], next=new Date(Date.parse(akhir)+86400000).toISOString().slice(0,10);
+  main.innerHTML=`<p><button id="back">‹ Kembali</button> <button id="prof">Lihat profil</button></p><div class="card"><h3>Proses kontrak: ${esc(k['COMPLETE NAME'])}</h3><p class="muted">${esc(badge)} · NIK ${esc(k.NIK||'-')} · ${esc(k['JOB POSITION'])}<br>Berakhir ${panjang(akhir)} ${sisaTag(k)}</p>
+  <label>Tahap proses</label><select id="th">${TAHAP.map(t=>`<option ${t===k.tahap?'selected':''}>${t}</option>`).join('')}</select>
+  <div id="baru" hidden><label>Mulai kontrak baru</label><input type="date" id="mb" value="${next}"><label>Berakhir kontrak baru</label><input type="date" id="ab"></div>
+  <div id="stop" hidden><label><input type="checkbox" id="na" style="width:auto"> Nonaktifkan karyawan sekarang (Position Status = Inactive)</label></div>
+  <label>Catatan</label><input id="ct" value="${esc(k.catatan)}"><p><button class="pri" id="ps">Simpan</button></p></div>`;
+  const toggle=()=>{$('#baru').hidden=$('#th').value!==TAHAP[4];$('#stop').hidden=$('#th').value!==TAHAP[5]};
+  $('#th').onchange=toggle; toggle();
+  $('#back').onclick=()=>go('Kontrak'); $('#prof').onclick=()=>run(()=>detail(badge));
+  $('#ps').onclick=()=>run(async()=>{
+    const status=$('#th').value;
+    if(status.startsWith('Selesai')&&!confirm('Tandai proses selesai? Nama ini akan hilang dari pengingat.')) return;
+    $('#ps').disabled=true;
+    try{await api('saveProses',{badge,akhir,status,catatan:$('#ct').value.trim(),mulaiBaru:$('#mb').value,akhirBaru:$('#ab').value,nonaktif:$('#na').checked});await reload();go('Kontrak');toast('Tersimpan')}
+    finally{if($('#ps'))$('#ps').disabled=false}
+  });
+  scrollTo(0,0);
+}
 function kontrak(){
-  const c=contracts(), empty=staff().filter(k=>k['EMPLOYMENT STATUS']==='Contractual'&&!k['TGL AKHIR KONTRAK']);
-  main.innerHTML=`<div class="card"><button class="pri" id="kx">Ekspor data kontrak</button> <button id="ki">Impor tanggal kontrak</button></div><div class="card"><b>Berdasarkan tanggal berakhir</b>${c.map(k=>itemHTML(k,`<span class="tag ${k.sisa<0?'bad':k.sisa<=60?'warn':''}">${k.sisa<0?'Lewat':k.sisa+' hari'}</span>`)).join('')||'<p>Belum ada tanggal yang diisi.</p>'}</div><details class="card"><summary>Kontrak tanpa tanggal berakhir (${empty.length})</summary>${empty.map(k=>itemHTML(k)).join('')}</details>`;
+  const c=contracts(), empty=staff().filter(k=>k['EMPLOYMENT STATUS']==='Contractual'&&!k['TGL AKHIR KONTRAK']), r=reminders();
+  const done=(DB.proses||[]).filter(p=>p.STATUS.startsWith('Selesai'));
+  main.innerHTML=`<div class="card"><button class="pri" id="kx">Ekspor data kontrak</button> <button id="ki">Impor tanggal kontrak</button></div>
+  <div class="card" style="border-left:5px solid #d98a00"><h3>Pengingat: berakhir s/d ${panjang(addMonths(DB.today,2))} (${r.length})</h3>
+  <label>Tahap</label><select id="ft"><option value="">Semua tahap</option>${TAHAP.slice(0,4).map(t=>`<option value="${t}">${t} (${r.filter(k=>k.tahap===t).length})</option>`).join('')}</select><p><button id="rx">Unduh daftar pengingat</button></p><div id="rl"></div></div>
+  <details class="card"><summary>Proses selesai (${done.length})</summary>${done.reverse().map(p=>{const k=DB.rows.find(x=>x['BADGE ID']===p['BADGE ID'])||{};return `<div class="item"><div><b>${esc(k['COMPLETE NAME']||p['BADGE ID'])}</b><br><small>${esc(p.STATUS)} · ${esc(p.DIPERBARUI)} · ${esc(p.CATATAN)}</small></div></div>`}).join('')}</details>
+  <details class="card"><summary>Semua kontrak bertanggal (${c.length})</summary>${c.map(k=>itemHTML(k,sisaTag(k))).join('')}</details>
+  <details class="card"><summary>Kontrak tanpa tanggal berakhir (${empty.length})</summary>${empty.map(k=>itemHTML(k)).join('')}</details>`;
+  bindItems();
+  const draw=()=>{
+    $('#rl').innerHTML=r.filter(k=>!$('#ft').value||k.tahap===$('#ft').value).map(k=>`<div class="item" data-p="${esc(k['BADGE ID'])}" style="cursor:pointer"><div class="av">${initials(k['COMPLETE NAME'])}</div><div><b>${esc(k['COMPLETE NAME'])}</b><br><small>${esc(k['BADGE ID'])} · NIK ${esc(k.NIK||'-')} · ${esc(k['DEPARTMENT'])} · berakhir ${tgl(k['TGL AKHIR KONTRAK'])}</small><br><span class="tag">${esc(k.tahap)}</span></div>${sisaTag(k)}</div>`).join('')||'<p class="muted">Tidak ada kontrak yang perlu diproses.</p>';
+    $('#rl').querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>prosesForm(e.dataset.p));
+  };
+  $('#ft').onchange=draw; draw();
+  $('#rx').onclick=()=>run(async()=>{
+    await loadXLSX();
+    saveBook('Pengingat Kontrak',[['PENGINGAT',['BADGE ID','NIK','COMPLETE NAME','EMPLOYMENT STATUS','DEPARTMENT','JOB POSITION','TGL MULAI KONTRAK','TGL AKHIR KONTRAK','SISA HARI','TAHAP','CATATAN'],r.map(k=>({...k,'SISA HARI':k.sisa,TAHAP:k.tahap,CATATAN:k.catatan}))]]);
+  });
   $('#kx').onclick=()=>run(exportKontrak);
   $('#ki').onclick=()=>{go('Impor & Ekspor');$('#ik').value='kontrak';$('#if').scrollIntoView({block:'center'})};
-  bindItems();
 }
 function cek(){
   const s=DB.rows.filter(k=>!vacant(k)), dup=h=>{const c={};s.forEach(k=>{const v=k[h].toLowerCase();if(v&&v!=='-')c[v]=(c[v]||0)+1});return k=>c[k[h].toLowerCase()]>1};
