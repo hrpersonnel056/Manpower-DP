@@ -547,19 +547,22 @@ const panjang=s=>s?new Date(s).toLocaleDateString('id-ID',{day:'numeric',month:'
 const lama=(a,b)=>a&&b&&b>=a?(Date.parse(b)-Date.parse(a))/86400000+1:0;
 const total=(biaya,k)=>biaya.reduce((n,b)=>n+(Number(b[k])||0),0);
 const badgeSt=s=>`<span class="tag ${s==='Ditolak'?'bad':s==='Diajukan'?'warn':''}">${esc(s)}</span>`;
-let SPPD=[];
+let SPPD=[], TARIF=[];
+const TARIF_AWAL={makan:60000,saku:65000};
+const levelOf=k=>String(k['CATEGORY LEVEL']||'').trim()||'Belum diisi';
+const tarifLevel=level=>{const t=TARIF.find(x=>x.LEVEL===level);return t?{makan:Number(t['UANG MAKAN']),saku:Number(t['UANG SAKU'])}:{...TARIF_AWAL}};
 async function sppd(){
   main.innerHTML='<p class="muted">Memuat...</p>';
-  await run(async()=>{SPPD=await api('sppd');sppdList()});
+  await run(async()=>{[SPPD,TARIF]=await Promise.all([api('sppd'),api('tarif')]);sppdList()});
 }
 function sppdList(){
-  main.innerHTML=`<div class="card"><button class="pri" id="new">+ Ajukan perjalanan dinas</button><label>Status</label><select id="sf"><option value="">Semua</option><option>Diajukan</option><option>Disetujui</option><option>Ditolak</option></select></div><div class="card" id="sl"></div>`;
+  main.innerHTML=`<div class="card"><button class="pri" id="new">+ Ajukan perjalanan dinas</button> <button id="rates">Besaran per jabatan</button><label>Status</label><select id="sf"><option value="">Semua</option><option>Diajukan</option><option>Disetujui</option><option>Ditolak</option></select></div><div class="card" id="sl"></div>`;
   const draw=()=>{
     const rows=SPPD.filter(s=>!$('#sf').value||s.status===$('#sf').value).reverse();
     $('#sl').innerHTML=rows.map(s=>`<div class="item" data-s="${esc(s.id)}" style="cursor:pointer"><div><b>${esc(s.orang.map(o=>o.nama).join(', '))}</b><br><small>${esc(s.nomor)} · ${esc(s.tujuan)} · ${tgl(s.berangkat)} - ${tgl(s.kembali)}</small></div>${badgeSt(s.status)}</div>`).join('')||'<p class="muted">Belum ada pengajuan.</p>';
     main.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>sppdDetail(e.dataset.s));
   };
-  $('#sf').onchange=draw; $('#new').onclick=()=>sppdForm(); draw();
+  $('#sf').onchange=draw; $('#new').onclick=()=>sppdForm(); $('#rates').onclick=tarifForm; draw();
 }
 function sppdDetail(id){
   const s=SPPD.find(x=>x.id===id), kas=total(s.biaya,'kasbon'), pakai=total(s.biaya,'selesai');
@@ -576,19 +579,40 @@ function sppdDetail(id){
   }));
   scrollTo(0,0);
 }
-const PERSON_ROWS={makan:['3','Uang makan an. ','tarifMakan'],saku:['5','Uang Saku an. ','tarifSaku']};
+function tarifForm(){
+  const levels=[...new Set([...staff().map(levelOf),...TARIF.map(t=>t.LEVEL)])].filter(Boolean).sort();
+  main.innerHTML=`<p><button id="back">‹ Kembali</button></p><div class="card scroll"><h3>Besaran per level jabatan (per hari)</h3><table><tr><th>Level jabatan</th><th>Karyawan</th><th>Uang makan (Rp)</th><th>Uang saku (Rp)</th></tr>${levels.map(l=>{const t=tarifLevel(l);return `<tr data-l="${esc(l)}"><td>${esc(l)}</td><td>${staff().filter(k=>levelOf(k)===l).length}</td><td><input type="number" min="0" value="${t.makan}"></td><td><input type="number" min="0" value="${t.saku}"></td></tr>`}).join('')}</table><p><button class="pri" id="tsave">Simpan besaran</button></p><p class="muted">Berlaku untuk pengajuan baru. Level diambil dari kolom CATEGORY LEVEL di data karyawan.</p></div>`;
+  $('#back').onclick=sppdList;
+  $('#tsave').onclick=()=>run(async()=>{
+    const rows=[...main.querySelectorAll('[data-l]')].map(tr=>{const [a,b]=tr.querySelectorAll('input');return {level:tr.dataset.l,makan:a.value,saku:b.value}});
+    $('#tsave').disabled=true;
+    try{await api('saveTarif',{rows});TARIF=await api('tarif');sppdList();toast('Besaran tersimpan')}finally{if($('#tsave'))$('#tsave').disabled=false}
+  });
+  scrollTo(0,0);
+}
+const PERSON_ROWS={makan:['3','Uang makan an. '],saku:['5','Uang Saku an. ']};
 const COST=[['bbm','1','BBM'],['kendaraan','2','Kendaraan (Pribadi/sewa/perusahaan)'],['makan'],['travel','4','Transport - Travel (Pulang ke SITE)'],['ka','','- KA dr Palembang ke Lahat'],['tol','','- TOL, Grab'],['saku'],['inap','6','Penginapan'],['intertain','7','Intertain'],['laundry','8','Laundry']];
 function sppdForm(old){
   const last=SPPD.at(-1)||{};
-  const f=old?JSON.parse(JSON.stringify(old)):{peserta:[],biaya:[],berangkat:DB.today,kembali:DB.today,tarifMakan:last.tarifMakan||60000,tarifSaku:last.tarifSaku||65000,pemerintah:last.pemerintah||'',hr:last.hr||''};
+  const f=old?JSON.parse(JSON.stringify(old)):{peserta:[],biaya:[],berangkat:DB.today,kembali:DB.today,pemerintah:last.pemerintah||'',hr:last.hr||''};
   const person=b=>DB.rows.find(k=>k['BADGE ID']===b)||{};
+  f.tarif??={};
+  // Besaran mengikuti level jabatan; SPPD lama memakai angka yang sudah tersimpan.
+  const tarifOf=b=>{
+    if(!f.tarif[b]){
+      const t=tarifLevel(levelOf(person(b)));
+      for(const k of ['makan','saku']){const row=f.biaya.find(x=>x.key===k+':'+b);if(row&&Number(row.hari))t[k]=Number(row.kasbon)/Number(row.hari)}
+      f.tarif[b]=t;
+    }
+    return f.tarif[b];
+  };
   const inp=(k,label,type='text')=>`<label>${label}</label><input id="s_${k}" type="${type}" value="${esc(f[k]??'')}">`;
   main.innerHTML=`<p><button id="back">‹ Batal</button></p><div class="card"><h3>${old?'Edit SPPD':'Pengajuan perjalanan dinas'}</h3>
   <label>Peserta (ketik nama atau badge, lalu Tambah)</label><input id="who" list="ppl"><datalist id="ppl">${staff().map(k=>`<option value="${esc(k['BADGE ID'])}">${esc(k['COMPLETE NAME'])}</option>`).join('')}</datalist><p><button id="add">Tambah peserta</button></p><div id="chips"></div>
   <div class="two"><div>${inp('tujuan','Untuk dinas ke')}${inp('keperluan','Keperluan')}${inp('berangkat','Berangkat tanggal','date')}${inp('jamBerangkat','Jam berangkat','time')}${inp('pemerintah','Yang memerintahkan')}</div>
   <div>${inp('lokasi','Lokasi (kosong = sama dengan tujuan)')}${inp('accCode','Acc. code')}${inp('kembali','Sampai tanggal','date')}${inp('jamPulang','Jam pulang','time')}${inp('hr','Nama HR')}</div></div>
   ${inp('nomor','Nomor surat (kosong = otomatis)')}${inp('judul','Judul lembar biaya (kosong = dari keperluan)')}</div>
-  <div class="card"><h3>Biaya perjalanan dinas</h3><div class="two"><div>${inp('tarifMakan','Uang makan per hari (Rp)','number')}</div><div>${inp('tarifSaku','Uang saku per hari (Rp)','number')}</div></div><div class="scroll"><table class="cost" id="cost"></table></div><p id="sum"></p></div>
+  <div class="card"><h3>Biaya perjalanan dinas</h3><div class="scroll" id="rate"></div><div class="scroll"><table class="cost" id="cost"></table></div><p id="sum"></p></div>
   <button class="pri" id="save" style="width:100%">${old?'Simpan':'Ajukan'}</button>`;
   // Menyusun baris biaya; isian yang sudah diketik dipertahankan.
   const build=()=>{
@@ -596,12 +620,14 @@ function sppdForm(old){
     const prev=Object.fromEntries(f.biaya.map(b=>[b.key,b]));
     f.biaya=COST.flatMap(([key,no,uraian])=>{
       if(!PERSON_ROWS[key]) return [{hari:'',peserta:'',kasbon:'',selesai:'',ket:'',...prev[key],key,no,uraian}];
-      const [n,label,tarifKey]=PERSON_ROWS[key], tarif=Number($('#s_'+tarifKey).value)||0;
+      const [n,label]=PERSON_ROWS[key];
       return f.peserta.map((b,i)=>{
-        const p=prev[key+':'+b]||{}, h=p.manual?p.hari:hari;
+        const tarif=tarifOf(b)[key], p=prev[key+':'+b]||{}, h=p.manual?p.hari:hari;
         return {selesai:'',peserta:'',...p,key:key+':'+b,no:i?'':n,uraian:label+person(b)['COMPLETE NAME'],hari:h,kasbon:h*tarif,auto:true,ket:p.ketManual?p.ket:'@ Rp. '+rp(tarif)+',-/Hari'};
       });
     });
+    $('#rate').innerHTML=f.peserta.length?'<table class="cost"><tr><th>Peserta</th><th>Jabatan</th><th>Uang makan / hari</th><th>Uang saku / hari</th></tr>'+f.peserta.map((b,i)=>`<tr><td>${esc(person(b)['COMPLETE NAME'])}</td><td>${esc(person(b)['JOB POSITION'])}<br><small class="muted">${esc(levelOf(person(b)))}</small></td>${['makan','saku'].map(k=>`<td><input type="number" min="0" data-rb="${i}" data-rk="${k}" value="${tarifOf(b)[k]}"></td>`).join('')}</tr>`).join('')+'</table>':'<p class="muted">Besaran muncul setelah peserta ditambahkan.</p>';
+    $('#rate').querySelectorAll('input').forEach(e=>e.onchange=()=>{tarifOf(f.peserta[e.dataset.rb])[e.dataset.rk]=Number(e.value)||0;build()});
     $('#cost').innerHTML='<tr><th>Uraian</th><th>Hari</th><th>Jml peserta</th><th>Kas bon</th><th>Penyelesaian</th><th>Keterangan</th></tr>'+f.biaya.map((b,i)=>`<tr><td>${esc(b.uraian)}</td>${['hari','peserta','kasbon','selesai','ket'].map(c=>`<td><input data-i="${i}" data-c="${c}" type="${c==='ket'?'text':'number'}" value="${esc(b[c])}" ${c==='kasbon'&&b.auto?'readonly':''}></td>`).join('')}</tr>`).join('');
     $('#cost').querySelectorAll('input').forEach(e=>e.onchange=()=>{
       const b=f.biaya[e.dataset.i]; b[e.dataset.c]=e.value;
@@ -613,20 +639,33 @@ function sppdForm(old){
   };
   const sum=()=>$('#sum').innerHTML=`Jumlah kas bon: <b>Rp ${rp(total(f.biaya,'kasbon'))}</b> · Penyelesaian: <b>Rp ${rp(total(f.biaya,'selesai'))}</b>`;
   const chips=()=>{
-    $('#chips').innerHTML=f.peserta.map((b,i)=>`<span class="chip">${esc(person(b)['COMPLETE NAME']||b)}<button data-r="${i}">×</button></span>`).join('');
+    $('#chips').innerHTML=f.peserta.map((b,i)=>`<span class="chip">${esc(person(b)['COMPLETE NAME']||b)}<button data-r="${i}">×</button></span>`).join('')||'<span class="tag warn">Belum ada peserta</span>';
     $('#chips').querySelectorAll('[data-r]').forEach(e=>e.onclick=()=>{f.peserta.splice(e.dataset.r,1);chips();build()});
   };
-  $('#add').onclick=()=>{
-    const b=$('#who').value.trim();
-    if(!person(b)['COMPLETE NAME']) return toast('Pilih karyawan dari daftar');
-    if(!f.peserta.includes(b)) f.peserta.push(b);
-    $('#who').value=''; chips(); build();
+  // Menerima badge, nama lengkap, atau potongan nama yang hanya cocok dengan satu orang.
+  const addPerson=()=>{
+    const q=$('#who').value.trim().toLowerCase(); if(!q) return false;
+    const all=staff();
+    let found=all.filter(k=>k['BADGE ID'].toLowerCase()===q||k['COMPLETE NAME'].toLowerCase()===q);
+    if(!found.length) found=all.filter(k=>k['COMPLETE NAME'].toLowerCase().includes(q));
+    if(found.length!==1){toast(found.length?found.length+' nama cocok, pilih salah satu dari daftar':'Karyawan tidak ditemukan');return false}
+    if(!f.peserta.includes(found[0]['BADGE ID'])) f.peserta.push(found[0]['BADGE ID']);
+    $('#who').value=''; chips(); build(); return true;
   };
-  ['berangkat','kembali','tarifMakan','tarifSaku'].forEach(k=>$('#s_'+k).onchange=build);
+  $('#add').onclick=()=>{if(!addPerson()&&!$('#who').value.trim()){toast('Ketik nama atau badge dulu');$('#who').focus()}};
+  // Memilih dari daftar langsung menambahkan peserta.
+  $('#who').oninput=()=>{if(staff().some(k=>k['BADGE ID']===$('#who').value))addPerson()};
+  $('#who').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addPerson()}};
+  ['berangkat','kembali'].forEach(k=>$('#s_'+k).onchange=build);
   $('#back').onclick=()=>old?sppdDetail(old.id):sppdList();
   $('#save').onclick=()=>run(async()=>{
-    const data={id:old?.id,peserta:f.peserta,biaya:f.biaya};
-    ['tujuan','lokasi','keperluan','berangkat','kembali','jamBerangkat','jamPulang','accCode','judul','pemerintah','hr','nomor','tarifMakan','tarifSaku'].forEach(k=>data[k]=$('#s_'+k).value.trim());
+    if($('#who').value.trim()&&!addPerson()) return;
+    if(!f.peserta.length){
+      $('#who').scrollIntoView({behavior:'smooth',block:'center'}); $('#who').focus({preventScroll:true});
+      return toast('Peserta belum ditambahkan. Isi kolom Peserta di bagian atas.');
+    }
+    const data={id:old?.id,peserta:f.peserta,biaya:f.biaya,tarif:f.tarif};
+    ['tujuan','lokasi','keperluan','berangkat','kembali','jamBerangkat','jamPulang','accCode','judul','pemerintah','hr','nomor'].forEach(k=>data[k]=$('#s_'+k).value.trim());
     $('#save').disabled=true;
     try{const r=await api('saveSppd',data);SPPD=await api('sppd');sppdDetail(r.id);toast('Tersimpan')}finally{if($('#save'))$('#save').disabled=false}
   });
