@@ -154,7 +154,8 @@ function go(t){
 const vacant = k => !k['COMPLETE NAME'] || /^vacant/i.test(k['COMPLETE NAME']);
 const staff = () => DB.rows.filter(k=>!vacant(k) && k['POSITION STATUS']!=='Inactive');
 const daysTo = d => Math.round((Date.parse(d)-Date.parse(DB.today))/86400000);
-const itemHTML = (k,right) => `<div class="item" data-b="${esc(k['BADGE ID'])}"><div class="av">${initials(vacant(k)?'?':k['COMPLETE NAME'])}</div><div><b>${esc(k['COMPLETE NAME']||'(tanpa nama)')}</b><br><small>${esc(k['BADGE ID'])} · ${esc(k['JOB POSITION'])} · ${esc(k['DEPARTMENT'])}</small></div>${right||''}</div>`;
+const nikOf = b => (DB.rows.find(k=>k['BADGE ID']===b)||{}).NIK||'-';
+const itemHTML = (k,right) => `<div class="item" data-b="${esc(k['BADGE ID'])}"><div class="av">${initials(vacant(k)?'?':k['COMPLETE NAME'])}</div><div><b>${esc(k['COMPLETE NAME']||'(tanpa nama)')}</b><br><small>${esc(k['BADGE ID'])} · NIK ${esc(nikOf(k['BADGE ID']))} · ${esc(k['JOB POSITION'])} · ${esc(k['DEPARTMENT'])}</small></div>${right||''}</div>`;
 const bindItems = () => main.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>run(()=>detail(e.dataset.b)));
 
 function dashboard(){
@@ -188,7 +189,7 @@ function list(onlyVacant){
   main.innerHTML=`<div class="card"><input id="q" placeholder="Cari nama, badge, posisi, departemen"><label>Status</label><select id="st"><option value="">Semua</option><option>Permanent</option><option>Contractual</option><option>Harian</option></select>${onlyVacant?'':'<p><button class="pri" id="add">+ Tambah karyawan</button></p>'}</div><div class="card" id="res"></div>`;
   const draw=()=>{
     const q=$('#q').value.toLowerCase(),st=$('#st').value;
-    const r=DB.rows.filter(k=>vacant(k)===onlyVacant&&(!st||k['EMPLOYMENT STATUS']===st)&&['BADGE ID','COMPLETE NAME','JOB POSITION','DEPARTMENT','NIK'].some(h=>String(k[h]).toLowerCase().includes(q)));
+    const r=DB.rows.filter(k=>vacant(k)===onlyVacant&&(!st||k['EMPLOYMENT STATUS']===st)&&['BADGE ID','NIK','COMPLETE NAME','JOB POSITION','DEPARTMENT','NIK'].some(h=>String(k[h]).toLowerCase().includes(q)));
     $('#res').innerHTML=`<small class="muted">${r.length} data${r.length>50?', tampil 50 pertama':''}</small>`+r.slice(0,50).map(k=>itemHTML(k,`<span class="tag">${esc(onlyVacant?'Isi posisi':k['EMPLOYMENT STATUS'])}</span>`)).join('');
     if(onlyVacant) main.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>form(e.dataset.b,true)); else bindItems();
   };
@@ -196,7 +197,7 @@ function list(onlyVacant){
 }
 function profileHTML(p){
   const d=p.data,c=p.cuti;
-  return `<div class="card hero"><div class="av lg">${initials(d['COMPLETE NAME'])}</div><div><h2>${esc(d['COMPLETE NAME'])}</h2><div class="muted">${esc(d['BADGE ID'])} · ${esc(d['JOB POSITION'])}</div><span class="tag">${esc(d['DEPARTMENT'])}</span></div></div>
+  return `<div class="card hero"><div class="av lg">${initials(d['COMPLETE NAME'])}</div><div><h2>${esc(d['COMPLETE NAME'])}</h2><div class="muted">${esc(d['BADGE ID'])} · NIK ${esc(d['NIK']||'-')} · ${esc(d['JOB POSITION'])}</div><span class="tag">${esc(d['DEPARTMENT'])}</span></div></div>
   <div class="grid"><div class="card"><div class="muted">Status</div><b>${esc(d['EMPLOYMENT STATUS'])} · ${esc(d['POSITION STATUS'])}</b></div>
   <div class="card"><div class="muted">Akhir kontrak</div><b>${esc(d['TGL AKHIR KONTRAK']||'Belum diisi')}</b></div>
   <div class="card"><div class="muted">Sisa cuti ${esc(c.tahun)}</div><div class="big">${esc(c.sisa)}</div><span class="tag">${c.diisiManual?'Diisi manual · ':''}dibawa s/d 31 Mar ${esc(c.tahun+1)}</span></div>
@@ -285,7 +286,9 @@ function cuti(){
 function contracts(){return staff().filter(k=>k['TGL AKHIR KONTRAK']).map(k=>({...k,sisa:daysTo(k['TGL AKHIR KONTRAK'])})).sort((a,b)=>a.sisa-b.sisa)}
 function kontrak(){
   const c=contracts(), empty=staff().filter(k=>k['EMPLOYMENT STATUS']==='Contractual'&&!k['TGL AKHIR KONTRAK']);
-  main.innerHTML=`<div class="card"><b>Berdasarkan tanggal berakhir</b>${c.map(k=>itemHTML(k,`<span class="tag ${k.sisa<0?'bad':k.sisa<=60?'warn':''}">${k.sisa<0?'Lewat':k.sisa+' hari'}</span>`)).join('')||'<p>Belum ada tanggal yang diisi.</p>'}</div><details class="card"><summary>Kontrak tanpa tanggal berakhir (${empty.length})</summary>${empty.map(k=>itemHTML(k)).join('')}</details>`;
+  main.innerHTML=`<div class="card"><button class="pri" id="kx">Ekspor data kontrak</button> <button id="ki">Impor tanggal kontrak</button></div><div class="card"><b>Berdasarkan tanggal berakhir</b>${c.map(k=>itemHTML(k,`<span class="tag ${k.sisa<0?'bad':k.sisa<=60?'warn':''}">${k.sisa<0?'Lewat':k.sisa+' hari'}</span>`)).join('')||'<p>Belum ada tanggal yang diisi.</p>'}</div><details class="card"><summary>Kontrak tanpa tanggal berakhir (${empty.length})</summary>${empty.map(k=>itemHTML(k)).join('')}</details>`;
+  $('#kx').onclick=()=>run(exportKontrak);
+  $('#ki').onclick=()=>{go('Impor & Ekspor');$('#ik').value='kontrak';$('#if').scrollIntoView({block:'center'})};
   bindItems();
 }
 function cek(){
@@ -311,23 +314,31 @@ function saveBook(name,sheets){
   }
   XLSX.writeFile(wb,`${name} ${DB.today}.xlsx`);
 }
-const SALDO_HEAD=['BADGE ID','NAMA','EMPLOYMENT STATUS','TAHUN','SISA'];
+const KONTRAK_HEAD=['BADGE ID','NIK','NAMA','EMPLOYMENT STATUS','DEPARTMENT','JOB POSITION','TANGGAL MASUK','TGL MULAI KONTRAK','TGL AKHIR KONTRAK'];
+const KONTRAK_ISI=['BADGE ID','TGL MULAI KONTRAK','TGL AKHIR KONTRAK'];
+async function exportKontrak(){
+  await loadXLSX();
+  const rows=staff().filter(k=>k['EMPLOYMENT STATUS']==='Contractual'||k['TGL MULAI KONTRAK']||k['TGL AKHIR KONTRAK'])
+    .sort((a,b)=>a['DEPARTMENT'].localeCompare(b['DEPARTMENT'])||a['COMPLETE NAME'].localeCompare(b['COMPLETE NAME']));
+  saveBook('Data Kontrak',[['KONTRAK',KONTRAK_HEAD,rows.map(k=>({...k,NAMA:k['COMPLETE NAME']}))]]);
+}
+const SALDO_HEAD=['BADGE ID','NIK','NAMA','EMPLOYMENT STATUS','TAHUN','SISA'];
 async function exportData(kind){
   await loadXLSX();
   const d=await api('export'), K=d.KARYAWAN;
   const info=Object.fromEntries(K.rows.map(k=>[k['BADGE ID'],k]));
-  const named=rows=>rows.map(r=>{const k=info[r['BADGE ID']]||{};return {...r,NAMA:k['COMPLETE NAME']||'','EMPLOYMENT STATUS':k['EMPLOYMENT STATUS']||''}});
+  const named=rows=>rows.map(r=>{const k=info[r['BADGE ID']]||{};return {...r,NIK:k.NIK||'',NAMA:k['COMPLETE NAME']||'','EMPLOYMENT STATUS':k['EMPLOYMENT STATUS']||''}});
   if(kind==='karyawan'){
     const dep=$('#xdep').value;
     saveBook('Data Karyawan',[['KARYAWAN',K.head,K.rows.filter(k=>!dep||k['DEPARTMENT']===dep)]]);
   }else if(kind==='cuti'){
-    saveBook('Data Cuti',[['CUTI',['BADGE ID','NAMA','EMPLOYMENT STATUS','JENIS','MULAI','SELESAI','HARI','KETERANGAN'],named(d.CUTI.rows)],['SALDO_CUTI',SALDO_HEAD,named(d.SALDO_CUTI)]]);
+    saveBook('Data Cuti',[['CUTI',['BADGE ID','NIK','NAMA','EMPLOYMENT STATUS','JENIS','MULAI','SELESAI','HARI','KETERANGAN'],named(d.CUTI.rows)],['SALDO_CUTI',SALDO_HEAD,named(d.SALDO_CUTI)]]);
   }else if(kind==='absensi'){
     const bln=$('#xbln').value;
-    saveBook('Absensi '+bln,[['ABSENSI',['TANGGAL','BADGE ID','NAMA','EMPLOYMENT STATUS','KODE','KETERANGAN'],named(d.ABSENSI.rows.filter(a=>a.TANGGAL.startsWith(bln)&&a.KODE))]]);
+    saveBook('Absensi '+bln,[['ABSENSI',['TANGGAL','BADGE ID','NIK','NAMA','EMPLOYMENT STATUS','KODE','KETERANGAN'],named(d.ABSENSI.rows.filter(a=>a.TANGGAL.startsWith(bln)&&a.KODE))]]);
   }else{
     const year=Number(DB.today.slice(0,4))-(Number(DB.today.slice(5,7))<=3?1:0);
-    saveBook('Templat Sisa Cuti',[['SALDO_CUTI',SALDO_HEAD,staff().map(k=>({'BADGE ID':k['BADGE ID'],NAMA:k['COMPLETE NAME'],'EMPLOYMENT STATUS':k['EMPLOYMENT STATUS'],TAHUN:year,SISA:(d.SALDO_CUTI.find(s=>s['BADGE ID']===k['BADGE ID']&&Number(s.TAHUN)===year)||{}).SISA||''}))]]);
+    saveBook('Templat Sisa Cuti',[['SALDO_CUTI',SALDO_HEAD,staff().map(k=>({'BADGE ID':k['BADGE ID'],NIK:k.NIK,NAMA:k['COMPLETE NAME'],'EMPLOYMENT STATUS':k['EMPLOYMENT STATUS'],TAHUN:year,SISA:(d.SALDO_CUTI.find(s=>s['BADGE ID']===k['BADGE ID']&&Number(s.TAHUN)===year)||{}).SISA||''}))]]);
   }
 }
 const ALIAS={'EMAIL ACOOUNT':'EMAIL','MASA KERJA':'TANGGAL MASUK'};
@@ -346,26 +357,35 @@ function cellText(v,h){
 async function readFile(file,kind){
   await loadXLSX();
   const wb=XLSX.read(await file.arrayBuffer());
-  const name=kind==='saldo'?'SALDO_CUTI':'KARYAWAN';
+  const name={saldo:'SALDO_CUTI',kontrak:'KONTRAK'}[kind]||'KARYAWAN';
   const aoa=XLSX.utils.sheet_to_json(wb.Sheets[name]||wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
   const clean=r=>r.map(c=>{const x=String(c).trim().toUpperCase();return ALIAS[x]||x});
   const at=aoa.slice(0,5).findIndex(r=>clean(r).includes('BADGE ID'));
   if(at<0) throw new Error('Kolom BADGE ID tidak ditemukan');
-  const known=kind==='saldo'?['BADGE ID','TAHUN','SISA']:DB.head;
+  const known=kind==='saldo'?['BADGE ID','TAHUN','SISA']:kind==='kontrak'?KONTRAK_ISI:DB.head;
   // Judul kolom dicocokkan tanpa membedakan huruf besar dan kecil.
   const asli=Object.fromEntries(known.map(h=>[h.toUpperCase(),h]));
   const head=clean(aoa[at]).map(h=>asli[h]||h);
   const missing=kind==='saldo'?known.filter(h=>!head.includes(h)):[];
   if(missing.length) throw new Error('Kolom tidak ada: '+missing.join(', '));
+  if(kind==='kontrak'&&!KONTRAK_ISI.slice(1).some(x=>head.includes(x))) throw new Error('Kolom TGL MULAI KONTRAK atau TGL AKHIR KONTRAK tidak ada');
   const rows=[], bad=[];
   aoa.slice(at+1).forEach((r,i)=>{
     if(!r.some(c=>String(c).trim()!=='')) return;
     const values={}, baris=at+i+2;
     head.forEach((h,j)=>{if(known.includes(h)) values[h]=cellText(r[j],h)});
+    if(kind==='kontrak'){
+      const k=DB.rows.find(x=>x['BADGE ID']===values['BADGE ID']);
+      const mulai=values['TGL MULAI KONTRAK'], akhir=values['TGL AKHIR KONTRAK'];
+      if(!mulai&&!akhir) return; // belum diisi
+      if(!k){bad.push(`Baris ${baris}: Badge ID tidak ditemukan`);return}
+      const a=mulai||k['TGL MULAI KONTRAK'], b=akhir||k['TGL AKHIR KONTRAK'];
+      if(a&&b&&b<a){bad.push(`Baris ${baris}: tanggal berakhir lebih awal dari tanggal mulai`);return}
+    }
     const num=Object.keys(values).find(h=>values[h]==='#TEKS');
     if(num) bad.push(`Baris ${baris}: ${num} harus berformat teks di Excel`); else rows.push({baris,values});
   });
-  return {rows,bad,ignored:kind==='saldo'?[]:head.filter(h=>h&&!known.includes(h))};
+  return {rows,bad,ignored:kind!=='karyawan'?[]:head.filter(h=>h&&!known.includes(h))};
 }
 function imporEkspor(){
   const deps=[...new Set(DB.rows.map(k=>k['DEPARTMENT']).filter(Boolean))].sort();
@@ -373,14 +393,15 @@ function imporEkspor(){
   <label>Departemen (untuk data karyawan)</label><select id="xdep"><option value="">Semua departemen</option>${deps.map(d=>`<option>${esc(d)}</option>`).join('')}</select>
   <p><button class="pri" data-x="karyawan">Unduh data karyawan</button></p>
   <label>Bulan absensi</label><input type="month" id="xbln" value="${DB.today.slice(0,7)}">
-  <p><button data-x="absensi">Unduh absensi</button> <button data-x="cuti">Unduh data cuti</button></p>
+  <p><button id="xk">Unduh data kontrak</button></p><p><button data-x="absensi">Unduh absensi</button> <button data-x="cuti">Unduh data cuti</button></p>
   <p class="muted">File berisi data pribadi karyawan. Simpan dengan aman.</p></div>
   <div class="card"><h3>Impor dari Excel</h3>
-  <label>Jenis data</label><select id="ik"><option value="karyawan">Data karyawan</option><option value="saldo">Sisa cuti tahun lalu</option></select>
+  <label>Jenis data</label><select id="ik"><option value="karyawan">Data karyawan</option><option value="kontrak">Tanggal kontrak (mulai dan berakhir)</option><option value="saldo">Sisa cuti tahun lalu</option></select>
   <label>File .xlsx</label><input type="file" id="if" accept=".xlsx,.xls,.csv">
   <p><button class="pri" id="prev">Periksa file</button> <button data-x="templat">Unduh templat sisa cuti</button></p>
   <p class="muted">Untuk data karyawan, pakai file hasil ekspor sebagai templat. Sel kosong tidak menghapus data lama.</p></div></div><div id="ires"></div>`;
   main.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>run(async()=>{b.disabled=true;try{await exportData(b.dataset.x)}finally{b.disabled=false}}));
+  $('#xk').onclick=()=>run(exportKontrak);
   $('#if').onchange=$('#ik').onchange=()=>$('#ires').innerHTML='';
   $('#prev').onclick=()=>run(async()=>{
     const file=$('#if').files[0]; if(!file) throw new Error('Pilih file dulu');
@@ -433,7 +454,7 @@ function showList(title,rows){
   $('#dl').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>run(()=>detail(e.dataset.b)));
   $('#dx').onclick=()=>run(async()=>{
     await loadXLSX();
-    saveBook(title.replace(/[^\p{L}\p{N} _-]/gu,' '),[['DAFTAR',['BADGE ID','COMPLETE NAME','EMPLOYMENT STATUS','DEPARTMENT','JOB POSITION','Point of Hire','POH Lahat','RING','HEALTH BENEFIT GROUP','NO. BPJSKES','BPJSTK ACCOUNT','NO. JAMSOSTEK'],rows]]);
+    saveBook(title.replace(/[^\p{L}\p{N} _-]/gu,' '),[['DAFTAR',['BADGE ID','NIK','COMPLETE NAME','EMPLOYMENT STATUS','DEPARTMENT','JOB POSITION','Point of Hire','POH Lahat','RING','HEALTH BENEFIT GROUP','NO. BPJSKES','BPJSTK ACCOUNT','NO. JAMSOSTEK'],rows]]);
   });
   $('#dl').scrollIntoView({behavior:'smooth'});
 }
@@ -484,7 +505,7 @@ function kehadiran(){
       $('#kl').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>run(()=>detail(e.dataset.b)));
       $('#kx').onclick=()=>run(async()=>{
         await loadXLSX();
-        saveBook(label+' '+tgl,[['KEHADIRAN',['TANGGAL','BADGE ID','COMPLETE NAME','EMPLOYMENT STATUS','DEPARTMENT','JOB POSITION','STATUS','KETERANGAN'],rows.map(k=>({...k,TANGGAL:tgl,STATUS:label,KETERANGAN:k.note}))]]);
+        saveBook(label+' '+tgl,[['KEHADIRAN',['TANGGAL','BADGE ID','NIK','COMPLETE NAME','EMPLOYMENT STATUS','DEPARTMENT','JOB POSITION','STATUS','KETERANGAN'],rows.map(k=>({...k,TANGGAL:tgl,STATUS:label,KETERANGAN:k.note}))]]);
       });
     };
     $('#kc').innerHTML=groups.map(([code,label,color,rows])=>`<div class="card kpi" data-s="${code}"><div class="ico" style="--c:${color}">${icon('Kehadiran')}</div><div><div class="muted">${label}</div><div class="big">${rows.length}</div></div></div>`).join('');
@@ -534,7 +555,7 @@ function ulangTahun(){
     $('#ul').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>run(()=>detail(e.dataset.b)));
     $('#ux').onclick=()=>run(async()=>{
       await loadXLSX();
-      saveBook('Ulang Tahun '+(month?$('#ub').value:'minggu ini'),[['ULANG_TAHUN',['TANGGAL ULANG TAHUN','BADGE ID','COMPLETE NAME','EMPLOYMENT STATUS','DEPARTMENT','JOB POSITION','DOB','USIA'],all.map(k=>({...k,'TANGGAL ULANG TAHUN':k.ultah,USIA:k.usia}))]]);
+      saveBook('Ulang Tahun '+(month?$('#ub').value:'minggu ini'),[['ULANG_TAHUN',['TANGGAL ULANG TAHUN','BADGE ID','NIK','COMPLETE NAME','EMPLOYMENT STATUS','DEPARTMENT','JOB POSITION','DOB','USIA'],all.map(k=>({...k,'TANGGAL ULANG TAHUN':k.ultah,USIA:k.usia}))]]);
     });
   };
   $('#um').onchange=$('#ub').onchange=$('#ud').onchange=draw; draw();
