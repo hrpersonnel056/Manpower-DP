@@ -80,12 +80,58 @@ main{padding:12px 12px 90px}
 .draft{position:absolute;top:40%;left:0;right:0;text-align:center;font-size:44px;color:#c0000033;transform:rotate(-20deg)}
 @page{size:A4;margin:12mm}
 @media print{body{background:#fff;min-height:0}body>*{display:none!important}body>#print{display:block!important}.page+.page{break-before:page}}
+/* tema terang */
+:root{--bg:#f5f7fb;--side:#fff;--pri:#3b5bdb;--line:#e8ebf3}
+#side{border-right:1px solid var(--line);color:var(--ink);overflow-y:auto}
+.brand small{color:var(--mut)}
+#nav{gap:1px}
+#nav .grp{font-size:11px;font-weight:700;color:#98a2b3;text-transform:uppercase;letter-spacing:.06em;padding:14px 12px 4px}
+#nav button{color:#475467;padding:9px 12px;flex:none}
+#nav button:hover{background:#f2f4fa}
+#nav button.on{background:#eaefff;color:var(--pri);box-shadow:inset 3px 0 0 var(--pri)}
+#nav button .tag{margin-left:auto}
+#out{color:#475467;border-color:#d3d8e6;margin-top:14px;flex:none}
+header{position:sticky;top:0;z-index:1;flex-wrap:wrap}
+#find{width:280px;max-width:100%;margin-left:auto;background:#f5f7fb}
+main{max-width:1360px}
+.card{border-radius:12px;box-shadow:0 1px 2px #1018280a}
+.card h3{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.link{border:0;background:none;color:var(--pri);padding:0;font-size:12px;font-weight:600}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px;align-items:start}
+.hello{position:relative;overflow:hidden;background:linear-gradient(110deg,#fff 45%,#e9edff)}
+.hello:after{content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#3b5bdb22 40%,#22b59722 41% 62%,transparent 63%)}
+.hello>*{position:relative;z-index:1}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acts button{color:var(--pri);border-color:#c9d3ff;font-weight:600;font-size:13px;padding:7px 14px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:14px}.three .card{margin:0}
+.bars{display:flex;align-items:flex-end;gap:8px;height:150px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mut);gap:4px}
+.bars i{width:12px;border-radius:8px;background:linear-gradient(#5b7cfa,#3b5bdb);min-height:3px}
+.hbar{display:grid;grid-template-columns:1fr 70px 30px;gap:8px;align-items:center;margin:9px 0;font-size:12px}
+.hbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side .item{padding:9px 0}.side .item .av{width:34px;height:34px;font-size:12px}
+.side .item b{font-size:13px}.side .item small{display:block;font-size:12px}
+.day{font-size:11px;font-weight:700;color:var(--pri);text-transform:uppercase;margin-top:8px}
+@media(max-width:1100px){.dash{grid-template-columns:1fr}}
+@media(max-width:860px){
+#side{border-right:0;border-bottom:1px solid var(--line);position:static;overflow:visible}
+#nav{background:#fff;border-top:1px solid var(--line)}#nav .grp{display:none}
+#nav button{color:#667085}#nav button.on{box-shadow:none}#nav button .tag{margin:0;position:absolute;transform:translate(16px,-4px);font-size:10px;padding:0 5px}
+#out{margin:0}header{position:static}#find{width:100%}
+}
+@media print{#side,header{display:none!important}}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:14px}.months .card{margin:0;padding:12px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.cal>span{font-size:11px;color:var(--mut)}
+.cal button{position:relative;border:0;padding:0;height:34px;border-radius:8px;font-size:12px;background:#f6f7fb}
+.cal .sun{color:#d0392e}.cal .nas{background:#fbd9d6;color:#a3261b;font-weight:700}.cal .ber{background:#fde6c4;color:#8a5a00;font-weight:700}.cal .per{background:#d9f2e6;color:#0f6b4f;font-weight:700}
+.cal .now{outline:2px solid var(--pri)}.cal .sel{outline:2px solid #172033}
+.cal em{position:absolute;right:1px;top:-3px;background:var(--pri);color:#fff;border-radius:9px;font:700 9px system-ui;padding:1px 4px}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:12px}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 </style>
 </head>
 <body class="guest">
 <aside id="side"><div class="brand"><div class="logo">HR</div><div><b>HRIS</b><small>PT. Dizamatra Powerindo</small></div></div><nav id="nav" hidden></nav><button id="out" hidden>Keluar</button></aside>
 <div class="content">
-<header><div><h1 id="title">Dashboard</h1><small class="muted" id="date"></small></div><div class="who"><div class="av">AD</div><div><b>Admin</b><br><small class="muted">HR Department</small></div></div></header>
+<header><div><h1 id="title">Dashboard</h1><small class="muted" id="date"></small></div><input id="find" list="findl" placeholder="Cari karyawan..." hidden><datalist id="findl"></datalist><div class="who"><div class="av">AD</div><div><b>Admin</b><br><small class="muted">HR Department</small></div></div></header>
 <main id="main"><div id="login"><div class="logo">HR</div><h2>HRIS</h2><p class="muted">PT. Dizamatra Powerindo</p><form id="f"><label>Username</label><input id="u" autocomplete="username" autocapitalize="none" required><label>Password</label><input id="p" type="password" autocomplete="current-password" required><p><button class="pri" style="width:100%">Masuk</button></p></form></div></main>
 </div>
 <div id="toast"></div>
@@ -112,7 +158,7 @@ async function api(action,data){
   return j.result;
 }
 const run = f => Promise.resolve().then(f).catch(e=>toast(e.message));
-function logout(){localStorage.removeItem('token');token=null;DB=null;$('#nav').hidden=$('#out').hidden=true;main.innerHTML=loginHTML;document.body.className='guest';bindLogin()}
+function logout(){localStorage.removeItem('token');token=null;DB=null;$('#nav').hidden=$('#out').hidden=true;main.innerHTML=loginHTML;$('#find').hidden=true;document.body.className='guest';bindLogin()}
 $('#out').onclick=()=>run(async()=>{try{await api('logout')}finally{logout()}});
 function bindLogin(){
   $('#f').onsubmit=e=>{e.preventDefault();run(async()=>{
@@ -134,6 +180,7 @@ const ICONS={
   'Kehadiran':'M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21a8 8 0 0 1 11-7.400M15 18l2 2 4-4',
   'Ulang Tahun':'M4 21V11h16v10zM4 15c2.700 2 5.300-2 8 0s5.300 2 8 0M12 11V7M12 3v1',
   'SPPD':'M3 11l18-8-8 18-2-8z',
+  'Kalender Cuti':'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2M14 17h2',
   'Cuti & Izin':'M12 7v5l3 3M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   'Kontrak':'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
   'Lowongan':'M3 8h18v12H3zM9 8V4h6v4M12 11v6M9 14h6',
@@ -143,12 +190,17 @@ const ICONS={
   'Cek Data':'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'};
 const icon=n=>`<svg viewBox="0 0 24 24"><path d="${ICONS[n]}"/></svg>`;
 const initials=n=>esc(String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase());
+const MENU=[['Utama',['Dashboard','Karyawan','Lowongan']],['Waktu & Kehadiran',['Absensi','Kehadiran','Cuti & Izin','Kalender Cuti','SPPD']],['Administrasi',['Kontrak','BPJS','POH','Ulang Tahun']],['Data',['Impor & Ekspor','Cek Data']]];
 function go(t){
   tab=t;
   $('#title').textContent=t;
-  $('#nav').innerHTML=Object.keys(ICONS).map(x=>`<button class="${x===t?'on':''}" data-t="${x}">${icon(x)}<span>${x}</span>${x==='Kontrak'&&reminders().length?`<span class="tag bad">${reminders().length}</span>`:''}</button>`).join('');
+  $('#nav').innerHTML=MENU.map(([grp,items])=>`<div class="grp">${grp}</div>`+items.map(x=>`<button class="${x===t?'on':''}" data-t="${x}">${icon(x)}<span>${x}</span>${x==='Kontrak'&&reminders().length?`<span class="tag bad">${reminders().length}</span>`:''}</button>`).join('')).join('');
+  // Pencarian cepat di bagian atas.
+  $('#find').hidden=false; $('#find').value='';
+  $('#findl').innerHTML=DB.rows.filter(k=>!vacant(k)).map(k=>`<option value="${esc(k['BADGE ID'])}">${esc(k['COMPLETE NAME'])} · ${esc(k['JOB POSITION'])}</option>`).join('');
+  $('#find').onchange=()=>{const q=$('#find').value.trim().toLowerCase();const k=DB.rows.find(x=>!vacant(x)&&(x['BADGE ID'].toLowerCase()===q||x['COMPLETE NAME'].toLowerCase()===q));if(k){$('#find').value='';run(()=>detail(k['BADGE ID']))}else if(q)toast('Pilih nama dari daftar')};
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
-  ({'Dashboard':dashboard,'Karyawan':()=>list(false),'Absensi':absensi,'Cuti & Izin':cuti,'Kontrak':kontrak,'Lowongan':()=>list(true),'Cek Data':cek,'Impor & Ekspor':imporEkspor,'POH':poh,'BPJS':bpjs,'Kehadiran':kehadiran,'Ulang Tahun':ulangTahun,'SPPD':sppd})[t]();
+  ({'Dashboard':dashboard,'Karyawan':()=>list(false),'Absensi':absensi,'Cuti & Izin':cuti,'Kontrak':kontrak,'Lowongan':()=>list(true),'Cek Data':cek,'Impor & Ekspor':imporEkspor,'POH':poh,'BPJS':bpjs,'Kehadiran':kehadiran,'Ulang Tahun':ulangTahun,'Kalender Cuti':kalender,'SPPD':sppd})[t]();
   scrollTo(0,0);
 }
 const vacant = k => !k['COMPLETE NAME'] || /^vacant/i.test(k['COMPLETE NAME']);
@@ -159,30 +211,43 @@ const itemHTML = (k,right) => `<div class="item" data-b="${esc(k['BADGE ID'])}">
 const bindItems = () => main.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>run(()=>detail(e.dataset.b)));
 
 function dashboard(){
-  const s=staff(), by={};
-  DB.rows.forEach(k=>{const d=k['DEPARTMENT']||'-';by[d]??=[0,0];by[d][vacant(k)?1:0]++});
-  const away=DB.cuti.filter(c=>c.JENIS!=='Perjalanan Dinas'&&c.MULAI<=DB.today&&c.SELESAI>=DB.today);
-  const soon=reminders().length;
-  const empty=DB.rows.filter(vacant).length, filled=DB.rows.length-empty;
-  const week=thisWeek(), bday=birthdays(week,s);
-  const types=[['Permanent','#2f5bea'],['Contractual','#22b597'],['Harian','#f0a020']].map(([n,c])=>[n,c,s.filter(k=>k['EMPLOYMENT STATUS']===n).length]);
+  const s=staff(), week=thisWeek(), urgent=reminders();
+  const empty=DB.rows.filter(vacant).length, filled=DB.rows.length-empty, pct=Math.round(filled/(DB.rows.length||1)*100);
+  const onToday=DB.cuti.filter(c=>c.JENIS!=='Perjalanan Dinas'&&c.MULAI<=DB.today&&c.SELESAI>=DB.today).length;
+  const types=[['Permanent','#3b5bdb'],['Contractual','#22b597'],['Harian','#f0a020']].map(([n,c])=>[n,c,s.filter(k=>k['EMPLOYMENT STATUS']===n).length]);
   let at=0; const ring=types.map(([,c,n])=>{const a=at;at+=n/(s.length||1)*100;return `${c} ${a}% ${at}%`}).join(',');
-  const kpi=(label,val,go_,ic,color)=>`<div class="card kpi" data-go="${go_}"><div class="ico" style="--c:${color}">${icon(ic)}</div><div><div class="muted">${label}</div><div class="big">${val}</div></div></div>`;
+  const nowY=Number(DB.today.slice(0,4));
+  const joins=Array.from({length:6},(_,i)=>{const y=nowY-5+i;return [y,s.filter(k=>String(k['TANGGAL MASUK']).startsWith(y+'-')).length]});
+  const max=Math.max(1,...joins.map(j=>j[1]));
+  const deps=countBy(s,'DEPARTMENT').slice(0,6);
+  const by={};DB.rows.forEach(k=>{const d=k['DEPARTMENT']||'-';by[d]??=[0,0];by[d][vacant(k)?1:0]++});
   const person=b=>DB.rows.find(k=>k['BADGE ID']===b);
-  const urgent=reminders();
-  main.innerHTML=`${urgent.length?`<div class="card warn" data-go="Kontrak" style="cursor:pointer"><b>Pengingat:</b> ${urgent.length} kontrak berakhir dalam 2 bulan atau sudah lewat dan belum selesai diproses. Klik untuk melihat.</div>`:''}<div class="grid">${kpi('Total karyawan',s.length,'Karyawan','Karyawan','#2f5bea')}${kpi('Posisi kosong',empty,'Lowongan','Lowongan','#e0712c')}${kpi('Cuti/sakit/izin hari ini',away.length,'Cuti & Izin','Cuti & Izin','#12967c')}${kpi('Kontrak perlu diproses',soon,'Kontrak','Kontrak','#d0392e')}</div>
-  <div class="two"><div class="card"><h3>Status karyawan</h3><div class="donutwrap"><div class="donut" style="background:conic-gradient(${ring},#edf0f7 0)"><div><span class="big">${s.length}</span><span class="muted">orang</span></div></div><div class="legend">${types.map(([n,c,v])=>`<p><span><i class="dot" style="background:${c}"></i>${n}</span><b>${v}</b></p>`).join('')}</div></div></div>
-  <div class="card"><h3>Pemenuhan manpower</h3><div class="big">${Math.round(filled/(DB.rows.length||1)*100)}%</div><div class="bar" style="margin:10px 0"><i style="width:${filled/(DB.rows.length||1)*100}%"></i></div><p class="muted">${filled} posisi terisi dari ${DB.rows.length} kebutuhan</p></div></div>
-  <div class="card scroll"><h3>Manpower per departemen</h3><table><tr><th>Departemen</th><th>Terisi</th><th>Kosong</th><th>Pemenuhan</th></tr>${Object.entries(by).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).map(([d,v])=>{const p=Math.round(v[0]/(v[0]+v[1])*100);return `<tr><td>${esc(d)}</td><td>${v[0]}</td><td>${v[1]}</td><td><div class="bar"><i style="width:${p}%"></i></div><small class="muted">${p}%</small></td></tr>`}).join('')}</table></div>
+  const jam=new Date().getHours(), salam=jam<11?'Selamat pagi':jam<15?'Selamat siang':jam<19?'Selamat sore':'Selamat malam';
+  const kpi=(label,val,go_,ic,color)=>`<div class="card kpi" data-go="${go_}"><div class="ico" style="--c:${color}">${icon(ic)}</div><div><div class="muted">${label}</div><div class="big">${val}</div></div></div>`;
+  const mini=(k,sub_,right='')=>`<div class="item" data-b="${esc(k['BADGE ID'])}"><div class="av">${initials(k['COMPLETE NAME'])}</div><div><b>${esc(k['COMPLETE NAME'])}</b><small>${sub_}</small></div>${right}</div>`;
+  const off=DB.cuti.filter(c=>c.MULAI<=week[6]&&c.SELESAI>=DB.today&&person(c['BADGE ID'])).sort((a,b)=>a.MULAI.localeCompare(b.MULAI));
+  const bday=birthdays(week,s);
+  const more=(to,label)=>`<button class="link" data-go="${to}">${label}</button>`;
+  main.innerHTML=`<div class="dash"><div style="min-width:0">
+  <div class="card hello"><h2>${salam}, Admin!</h2><div class="muted">${$('#date').textContent}</div><div class="acts">${[['Absensi','Isi absensi'],['Cuti & Izin','Input cuti / izin'],['SPPD','Perjalanan dinas'],['add','Tambah karyawan']].map(([to,l])=>`<button data-go="${to}">${l}</button>`).join('')}</div></div>
+  <div class="grid">${kpi('Total karyawan',s.length,'Karyawan','Karyawan','#3b5bdb')}${kpi('Posisi kosong',empty,'Lowongan','Lowongan','#e0712c')}${kpi('Cuti/sakit/izin hari ini',onToday,'Kehadiran','Cuti & Izin','#12967c')}${kpi('Kontrak perlu diproses',urgent.length,'Kontrak','Kontrak','#d0392e')}</div>
+  <div class="three"><div class="card"><h3>Status karyawan</h3><div class="donutwrap"><div class="donut" style="background:conic-gradient(${ring},#edf0f7 0)"><div><span class="big">${s.length}</span><span class="muted">orang</span></div></div><div class="legend">${types.map(([n,c,v])=>`<p><span><i class="dot" style="background:${c}"></i>${n}</span><b>${v}</b></p>`).join('')}</div></div></div>
+  <div class="card"><h3>Tahun masuk karyawan aktif</h3><div class="bars">${joins.map(([y,n])=>`<div title="${y}: ${n} orang"><b>${n}</b><i style="height:${n/max*100}px"></i>${y}</div>`).join('')}</div></div>
+  <div class="card"><h3>Departemen terbesar</h3>${deps.map(([d,r])=>`<div class="hbar"><span title="${esc(d)}">${esc(d)}</span><div class="bar"><i style="width:${r.length/deps[0][1].length*100}%"></i></div><b>${r.length}</b></div>`).join('')}</div></div>
   <div class="card" id="today"><h3>Kehadiran hari ini</h3><p class="muted">Memuat...</p></div>
-  <div class="card"><h3>Ulang tahun minggu ini (${tgl(week[0])} - ${tgl(week[6])})</h3>${bday.map(bdayItem).join('')||'<p class="muted">Tidak ada</p>'}<p><button data-go="Ulang Tahun">Lihat per bulan</button></p></div>`;
-  main.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>go(e.dataset.go));
+  <div class="card scroll"><h3>Manpower per departemen<span class="tag">${pct}% terpenuhi · ${filled} dari ${DB.rows.length}</span></h3><table><tr><th>Departemen</th><th>Terisi</th><th>Kosong</th><th>Pemenuhan</th></tr>${Object.entries(by).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).map(([d,v])=>{const p=Math.round(v[0]/(v[0]+v[1])*100);return `<tr><td>${esc(d)}</td><td>${v[0]}</td><td>${v[1]}</td><td><div class="bar"><i style="width:${p}%"></i></div><small class="muted">${p}%</small></td></tr>`}).join('')}</table></div>
+  </div><div class="side">
+  <div class="card"><h3>Tidak di tempat minggu ini${more('Kehadiran','Lihat')}</h3>${off.slice(0,8).map(c=>mini(person(c['BADGE ID']),`${esc(c.JENIS)} · ${tgl(c.MULAI)} - ${tgl(c.SELESAI)}`)).join('')||'<p class="muted">Tidak ada</p>'}${off.length>8?`<p class="muted">+${off.length-8} lainnya</p>`:''}</div>
+  <div class="card"><h3>Kontrak segera berakhir${more('Kontrak','Lihat semua')}</h3>${urgent.slice(0,6).map(k=>mini(k,'Berakhir '+panjang(k['TGL AKHIR KONTRAK']),sisaTag(k))).join('')||'<p class="muted">Tidak ada</p>'}</div>
+  <div class="card"><h3>Ulang tahun minggu ini${more('Ulang Tahun','Per bulan')}</h3>${bday.map(k=>mini(k,tgl(k.ultah)+' · '+k.usia+' tahun',k.ultah===DB.today?'<span class="tag warn">Hari ini</span>':'')).join('')||'<p class="muted">Tidak ada</p>'}</div>
+  </div></div>`;
+  main.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>{const to=e.dataset.go; if(to==='add'){go('Karyawan');form(null)}else go(to)});
   bindItems();
   const box=$('#today');
   run(async()=>{
     const groups=attendance(DB.today,await api('absensi',{tanggal:DB.today}),staff());
     if(!box.isConnected) return;
-    box.innerHTML=`<h3>Kehadiran hari ini</h3><div class="grid" style="margin:0">${groups.map(([,label,color,rows])=>`<div class="card kpi" data-go="Kehadiran"><div class="ico" style="--c:${color}">${icon('Kehadiran')}</div><div><div class="muted">${label}</div><div class="big">${rows.length}</div></div></div>`).join('')}</div>`;
+    box.innerHTML=`<h3>Kehadiran hari ini${more('Kehadiran','Detail')}</h3><div class="grid" style="margin:0;grid-template-columns:repeat(auto-fill,minmax(105px,1fr))">${groups.map(([,label,color,rows])=>`<div data-go="Kehadiran" style="cursor:pointer;border-left:3px solid ${color};padding:2px 10px"><div class="big">${rows.length}</div><small class="muted">${label}</small></div>`).join('')}</div>`;
     box.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>go('Kehadiran'));
   });
 }
@@ -770,6 +835,74 @@ function biayaHTML(s){
 function cetak(s,what){
   $('#print').innerHTML=(what!=='biaya'?suratHTML(s):'')+(what!=='surat'?biayaHTML(s):'');
   print();
+}
+
+// ---------- kalender cuti ----------
+// Daftar SKB 3 Menteri. N = libur nasional, B = cuti bersama. Koreksi lewat menu Kalender Cuti.
+const LIBUR_BAWAAN={
+2026:`01-01 N Tahun Baru Masehi|01-16 N Isra Mikraj|02-16 B Imlek|02-17 N Tahun Baru Imlek|03-18 B Nyepi|03-19 N Hari Suci Nyepi|03-20 B Idulfitri|03-21 N Idulfitri|03-22 N Idulfitri|03-23 B Idulfitri|03-24 B Idulfitri|04-03 N Wafat Yesus Kristus|04-05 N Paskah|05-01 N Hari Buruh|05-14 N Kenaikan Yesus Kristus|05-15 B Kenaikan Yesus Kristus|05-27 N Iduladha|05-28 B Iduladha|05-31 N Hari Raya Waisak|06-01 N Hari Lahir Pancasila|06-16 N Tahun Baru Islam|08-17 N Proklamasi Kemerdekaan|08-25 N Maulid Nabi|12-24 B Natal|12-25 N Natal`,
+2027:`01-01 N Tahun Baru Masehi|01-05 N Isra Mikraj|02-05 B Imlek|02-06 N Tahun Baru Imlek|03-08 N Hari Suci Nyepi|03-09 B Idulfitri|03-10 N Idulfitri|03-11 N Idulfitri|03-12 B Idulfitri|03-15 B Idulfitri|03-25 B Wafat Yesus Kristus|03-26 N Wafat Yesus Kristus|03-28 N Paskah|05-01 N Hari Buruh|05-06 N Kenaikan Yesus Kristus|05-17 N Iduladha|05-18 B Iduladha|05-19 B Waisak|05-20 N Hari Raya Waisak|06-01 N Hari Lahir Pancasila|06-06 N Tahun Baru Islam|08-15 N Maulid Nabi|08-17 N Proklamasi Kemerdekaan|12-24 B Natal|12-25 N Natal|12-26 N Isra Mikraj`};
+const LIBUR_KELAS={'Libur Nasional':'nas','Cuti Bersama':'ber','Libur Perusahaan':'per'};
+function holidays(y){
+  const out={};
+  String(LIBUR_BAWAAN[y]||'').split('|').filter(Boolean).forEach(x=>{const [md,j,...n]=x.split(' ');out[y+'-'+md]={jenis:j==='N'?'Libur Nasional':'Cuti Bersama',nama:n.join(' ')}});
+  (DB.libur||[]).filter(r=>r.TANGGAL.startsWith(y+'-')).forEach(r=>{if(r.JENIS==='Bukan libur')delete out[r.TANGGAL];else out[r.TANGGAL]={jenis:r.JENIS,nama:r.NAMA}});
+  return out;
+}
+let calYear;
+function kalender(){
+  const cur=Number(DB.today.slice(0,4)); calYear??=cur;
+  const years=[...new Set([cur-1,cur,cur+1,...DB.cuti.map(c=>Number(c.MULAI.slice(0,4)))])].filter(Boolean).sort();
+  const deps=[...new Set(staff().map(k=>k['DEPARTMENT']).filter(Boolean))].sort();
+  main.innerHTML=`<div class="card"><div class="two" style="margin:0"><div><label>Tahun</label><select id="cy">${years.map(y=>`<option ${y===calYear?'selected':''}>${y}</option>`).join('')}</select></div><div><label>Jenis</label><select id="cj"><option value="">Semua cuti, sakit, izin</option>${DB.jenis.map(j=>`<option>${esc(j)}</option>`).join('')}</select></div><div><label>Departemen</label><select id="cd"><option value="">Semua departemen</option>${deps.map(d=>`<option>${esc(d)}</option>`).join('')}</select></div></div>
+  <p class="key"><span><i style="background:#fbd9d6"></i>Libur nasional</span><span><i style="background:#fde6c4"></i>Cuti bersama</span><span><i style="background:#d9f2e6"></i>Libur perusahaan</span><span><i style="background:#3b5bdb"></i>Jumlah karyawan tidak di tempat</span></p><button id="cx">Unduh Excel</button></div>
+  <div class="card" id="cday" hidden></div><div class="months" id="cm"></div>
+  <div class="two"><div class="card"><h3>Daftar hari libur</h3><div id="ch"></div></div><div class="card"><h3>Tambah atau koreksi hari libur</h3><label>Tanggal</label><input type="date" id="ht"><label>Jenis</label><select id="hj"><option>Libur Perusahaan</option><option>Libur Nasional</option><option>Cuti Bersama</option><option>Bukan libur</option></select><label>Nama</label><input id="hn"><p><button class="pri" id="hs">Simpan</button></p><p class="muted">Pilih "Bukan libur" untuk menghapus tanggal yang tidak berlaku di perusahaan.</p></div></div>`;
+  let libur={}, list=[];
+  // Daftar orang pada satu tanggal sesuai saringan.
+  const on=date=>list.filter(c=>c.MULAI<=date&&c.SELESAI>=date);
+  const showDay=date=>{
+    const h=libur[date], rows=on(date), box=$('#cday');
+    box.hidden=false;
+    box.innerHTML=`<h3>${panjang(date)}${h?`<span class="tag bad">${esc(h.jenis)}: ${esc(h.nama)}</span>`:''}</h3>${rows.map(c=>itemHTML(c.k,`<span class="tag">${esc(c.JENIS)}</span>`)).join('')||'<p class="muted">Tidak ada karyawan yang cuti.</p>'}`;
+    box.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>run(()=>detail(e.dataset.b)));
+    $('#cm').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.d===date));
+    $('#ht').value=date; box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  };
+  const draw=()=>{
+    calYear=Number($('#cy').value);
+    const jenis=$('#cj').value, dep=$('#cd').value;
+    const people=Object.fromEntries(DB.rows.filter(k=>!vacant(k)).map(k=>[k['BADGE ID'],k]));
+    libur=holidays(calYear);
+    // Perjalanan dinas hanya tampil jika dipilih khusus.
+    list=DB.cuti.map(c=>({...c,k:people[c['BADGE ID']]})).filter(c=>c.k&&(jenis?c.JENIS===jenis:c.JENIS!=='Perjalanan Dinas')&&(!dep||c.k['DEPARTMENT']===dep));
+    $('#cday').hidden=true;
+    $('#cm').innerHTML=Array.from({length:12},(_,m)=>{
+      const first=new Date(Date.UTC(calYear,m,1)), days=new Date(Date.UTC(calYear,m+1,0)).getUTCDate(), blank=(first.getUTCDay()+6)%7;
+      const cells=Array.from({length:days},(_,i)=>{
+        const date=iso(new Date(Date.UTC(calYear,m,i+1))), h=libur[date], n=on(date).length;
+        const cls=[(blank+i)%7===6?'sun':'',h?LIBUR_KELAS[h.jenis]:'',date===DB.today?'now':''].join(' ');
+        return `<button class="${cls}" data-d="${date}" title="${esc(h?h.nama:'')}">${i+1}${n?`<em>${n}</em>`:''}</button>`;
+      }).join('');
+      return `<div class="card"><h3>${first.toLocaleDateString('id-ID',{month:'long',timeZone:'UTC'})} ${calYear}</h3><div class="cal">${['Sn','Sl','Rb','Km','Jm','Sb','Mg'].map(d=>`<span>${d}</span>`).join('')}${'<span></span>'.repeat(blank)}${cells}</div></div>`;
+    }).join('');
+    $('#cm').querySelectorAll('button').forEach(b=>b.onclick=()=>showDay(b.dataset.d));
+    const hs=Object.entries(libur).sort();
+    $('#ch').innerHTML=hs.map(([d,h])=>`<div class="item"><div><b>${panjang(d)}</b><br><small>${esc(h.nama)}</small></div><span class="tag ${h.jenis==='Libur Nasional'?'bad':'warn'}">${esc(h.jenis)}</span></div>`).join('')||'<p class="muted">Belum ada daftar untuk tahun ini.</p>';
+  };
+  $('#cy').onchange=$('#cj').onchange=$('#cd').onchange=draw; draw();
+  $('#cx').onclick=()=>run(async()=>{
+    await loadXLSX();
+    const y=String(calYear), cuti=list.filter(c=>c.MULAI<=y+'-12-31'&&c.SELESAI>=y+'-01-01').sort((a,b)=>a.MULAI.localeCompare(b.MULAI));
+    saveBook('Kalender Cuti '+y,[
+      ['CUTI',['BADGE ID','NIK','COMPLETE NAME','EMPLOYMENT STATUS','DEPARTMENT','JENIS','MULAI','SELESAI','HARI','KETERANGAN'],cuti.map(c=>({...c.k,...c}))],
+      ['HARI_LIBUR',['TANGGAL','JENIS','NAMA'],Object.entries(libur).sort().map(([d,h])=>({TANGGAL:d,JENIS:h.jenis,NAMA:h.nama}))]]);
+  });
+  $('#hs').onclick=()=>run(async()=>{
+    $('#hs').disabled=true;
+    try{await api('saveLibur',{tanggal:$('#ht').value,jenis:$('#hj').value,nama:$('#hn').value.trim()});await reload();go('Kalender Cuti');toast('Tersimpan')}
+    finally{if($('#hs'))$('#hs').disabled=false}
+  });
 }
 bindLogin();
 if(token) run(start);
